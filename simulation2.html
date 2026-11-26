@@ -934,11 +934,9 @@ function submitResult(){
                            : '<span class="msg-no">' + (res.msg || '提交失败') + '</span>';
     if (res.ok){
       ILAB.mark('提交实验结论并生成评分', '实验结论提交成功（教师端可查收）', 180);
-      /* 实验空间（ilab-x）数据回传：三层累计分 */
-      ILAB.upload(SCORES.total(), 1, null, function(il){
-        if (il && il.ok) msg.innerHTML += '<div class="hint" style="color:var(--green)">✓ 累计成绩已同步至实验空间。</div>';
-        else msg.innerHTML += '<div class="hint" style="color:var(--red)">⚠ 实验空间同步失败：' + ((il && il.msg) || '未知原因') + '</div>';
-      });
+      /* 实验空间（ilab-x）回传统一收口：本页只做埋点，不再触发 data_upload——
+         每次回传都会在实验空间生成一条独立成绩记录，中间层回传会造出 40/70/100 多条成绩，
+         且各条起止时间互不相同（时间轴按回传时刻重建）。最终成绩由第④层提交时合并回传一次。 */
       msg.innerHTML += '<div class="hint">本层完成 ✓ 从顶部导航进入 <a href="simulation3.html"><b>第③层 · 结果分析与光催化判据</b></a> 继续实验。</div>';
     }
   })

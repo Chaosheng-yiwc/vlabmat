@@ -1032,11 +1032,22 @@ function submitResult(){
                            : '<span class="msg-no">' + (res.msg || '提交失败') + '</span>';
     if (res.ok){
       ILAB.mark('提交实验结论并生成评分', '实验结论提交成功（教师端可查收）', 180);
-      /* 实验空间（ilab-x）数据回传：三层合并总分 */
-      ILAB.upload(SCORES.total(), 1, null, function(il){
-        if (il && il.ok) msg.innerHTML += '<div class="hint" style="color:var(--green)">✓ 三层合并成绩（' + SCORES.total() + ' / 100）已同步至实验空间。</div>';
-        else msg.innerHTML += '<div class="hint" style="color:var(--red)">⚠ 实验空间同步失败：' + ((il && il.msg) || '未知原因') + '</div>';
-      });
+      /* 实验空间（ilab-x）数据回传：三层合并总分，全实验唯一一次回传点。
+         防重复闩锁：同分数 10 分钟内重复提交（卡顿刷新后连点/重进再交）不再回传，
+         避免在实验空间生成多条相同成绩记录；分数变化（重做实验）仍按新记录回传。 */
+      var lk = 'ilab_final_uploaded_' + (user ? user.sid : 'anon'), lastUp = null;
+      try{ lastUp = JSON.parse(localStorage.getItem(lk) || 'null'); }catch(e){}
+      if (lastUp && lastUp.score === SCORES.total() && Date.now() - lastUp.ts < 600000){
+        msg.innerHTML += '<div class="hint" style="color:var(--green)">✓ 三层合并成绩（' + SCORES.total() + ' / 100）此前已同步至实验空间，本次不再重复回传。</div>';
+      } else {
+        ILAB.upload(SCORES.total(), 1, null, function(il){
+          if (il && il.ok){
+            msg.innerHTML += '<div class="hint" style="color:var(--green)">✓ 三层合并成绩（' + SCORES.total() + ' / 100）已同步至实验空间。</div>';
+            try{ localStorage.setItem(lk, JSON.stringify({score: SCORES.total(), ts: Date.now()})); }catch(e){}
+          }
+          else msg.innerHTML += '<div class="hint" style="color:var(--red)">⚠ 实验空间同步失败：' + ((il && il.msg) || '未知原因') + '</div>';
+        });
+      }
       msg.innerHTML += '<div class="hint">三层实验全部完成 ✓ 可前往 <a href="report.html"><b>报告提交页</b></a> 撰写实验报告。</div>';
     }
   })
