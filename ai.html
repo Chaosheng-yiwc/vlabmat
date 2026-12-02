@@ -7,7 +7,8 @@
 /* 云端 API 网关适配：内网部署直连本地 server；公网(静态托管)走云函数网关 */
 (function(){
   var h = location.hostname || "";
-  if (/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|localhost$|127\.)/.test(h)) return;
+  var INTERNAL = /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|localhost$|127\.)/.test(h);
+  window.__AI_INTERNAL = INTERNAL;
   var GW = "https://vlabmat-d9gh3999c21421e1b.service.tcloudbase.com/apigw";
   var SGI = "https://vlabmat-d9gh3999c21421e1b.service.tcloudbase.com/structgw";
   var _f = window.fetch ? window.fetch.bind(window) : null;
@@ -15,6 +16,10 @@
   window.fetch = function(input, init){
     init = init || {};
     var url = (typeof input === "string") ? input : (input && input.url) || "";
+    var route0 = url.split("?")[0];
+    /* 内网：AI 助教相关接口（chat/login/register）本地 server 没有，统一走云端网关；其余仍直连本地 */
+    if (INTERNAL && url.indexOf("/api/") === 0 &&
+        !/^\/api\/(chat|chat_history|login|register)(\?|$)/.test(route0)) return _f(input, init);
     if (url.indexOf("/api/") === 0) {
       var route = url.split("?")[0];
       var qi = url.indexOf("?");
@@ -184,7 +189,7 @@ document.addEventListener('keydown', function(e){
 var EMBED = /(^|[?&])embed=1(&|$)/.test(location.search);
 if (EMBED) document.body.className = "embed";
 var user = null, TOKEN = "";
-try{ user = JSON.parse(localStorage.getItem('ai_lab_auth') || 'null'); }catch(e){}
+try{ user = JSON.parse(localStorage.getItem((window.__AI_INTERNAL ? 'ai_cloud_auth' : 'ai_lab_auth')) || 'null'); }catch(e){}
 TOKEN = user && user.token ? user.token : "";
 
 var msgs = [];      // {role:'user'|'assistant', content}
@@ -251,12 +256,29 @@ function doLogin(){
   var pw = document.getElementById('liPw').value;
   if (!sid || !pw){ document.getElementById('liErr').textContent = '请填写学号和密码。'; return; }
   var btn = document.getElementById('liBtn'); btn.disabled = true;
-  api('/api/login', {sid: sid, pass: pw}, function(res){
+  var afterAuth = function(res){
     btn.disabled = false;
     if (!res.ok){ document.getElementById('liErr').textContent = res.msg || '登录失败'; return; }
-    localStorage.setItem('ai_lab_auth', JSON.stringify({token: res.token, name: res.name, sid: sid}));
+    var KEY = window.__AI_INTERNAL ? 'ai_cloud_auth' : 'ai_lab_auth';
+    localStorage.setItem(KEY, JSON.stringify({token: res.token, name: res.name, sid: sid}));
     user = {token: res.token, name: res.name, sid: sid}; TOKEN = res.token;
     init();
+  };
+  api('/api/login', {sid: sid, pass: pw}, function(res){
+    if (!res.ok){
+      /* 云端无此账号：用本地登录态中的姓名自动注册后重登（云端会话仅用于 AI 助教，不影响本地实验登录） */
+      var base = null; try{ base = JSON.parse(localStorage.getItem('ai_lab_auth') || 'null'); }catch(e){}
+      var nm = (base && base.name) || ('学生' + sid.slice(-4));
+      api('/api/register', {sid: sid, name: nm, pass: pw}, function(r2){
+        if (!r2 || !r2.ok){
+          document.getElementById('liErr').textContent = (r2 && r2.msg) || res.msg || '登录失败';
+          btn.disabled = false; return;
+        }
+        afterAuth(r2);
+      });
+      return;
+    }
+    afterAuth(res);
   });
 }
 function showChips(){
