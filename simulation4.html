@@ -572,21 +572,17 @@ function onPhChange(){
   if (STATE.realDone) showConcl();
 }
 /* ================= 计算计划锁定（第④层：复合调控寻优，ENCUT 固定 500） =================
-   PBE：三体系 × 应变 ±4% 全系列开放；HSE06：本征全系列 + O-掺杂全系列已入库，C-空位补算中。
+   2026-12-02：c_vac HSE06 九个应变点（ε=−4~+4）已全部入库 → 三体系 × PBE/HSE06 全系列放开。
    超出计划的参数组合后端同样会拒绝（双保险），前端直接锁定避免无效提交。 */
 function planAvailable(sys, strain, encut, func){
   if (func === 'PBE') return encut === 500;
   if (encut !== 500) return false;
-  if (sys === 'pristine') return true;
-  if (sys === 'o_dop') return true;      /* HSE06：O-掺杂 ε=−4~+4 全系列已入库 */
-  return false;
+  return true;                           /* HSE06：本征/O-掺杂/C-空位 全系列已入库 */
 }
 function applyPlanLock(){
   var func = document.getElementById('func');
-  /* HSE06 放开范围：本征全系列 + O-掺杂全系列已入库；其余掺杂组合锁 PBE */
-  var hseOK = (STATE.sys === 'pristine') || (STATE.sys === 'o_dop');
-  Array.prototype.forEach.call(func.options, function(o){ o.disabled = !hseOK && o.value !== 'PBE'; });
-  if (STATE.func === 'HSE06' && !hseOK){ func.value = 'PBE'; STATE.func = 'PBE'; }
+  /* 2026-12-02：三体系 HSE06 全部放开，不再灰置 */
+  Array.prototype.forEach.call(func.options, function(o){ o.disabled = false; });
 }
 
 /* 各体系显示名称（计算结果一律来自集群真实计算，经 PRECALC 结果库返回）。
@@ -727,7 +723,7 @@ function submitReal(){
   if (!planAvailable(STATE.sys, STATE.strain, STATE.encut, STATE.func)){
     realLog('[计算] ✗ 参数组合（体系=' + SYS[STATE.sys].name + '、应变=' + STATE.strain + '%、ENCUT=' + STATE.encut + '、泛函=' + STATE.func + '）暂无计算数据——' +
       (STATE.func === 'HSE06'
-        ? 'HSE06 已入库组合：本征 ε = −4 ~ +4 全系列；O-掺杂 ε = −4 ~ +4 全系列（均 ENCUT 500）；其余组合正在集群补算，可先选用 PBE 完成实验。'
+        ? 'HSE06 已入库组合：本征 / O-掺杂 / C-空位 三体系 ε = −4 ~ +4 全系列（均 ENCUT 500）。'
         : '请按实验指导书调整参数后重新提交。'));
     return;
   }
@@ -844,7 +840,8 @@ function playPipeline(res, done){
     }
     var s = S[i++];
     realLog(s.t);
-    setTimeout(next, s.d);
+    /* 2026-12-02 学生反馈：HSE06 逐行延时翻倍（约为 PBE 的 2 倍），体现杂化泛函更耗时 */
+    setTimeout(next, s.d * (hse ? 2 : 1));
   })();
 }
 function fetchFinal(jobId, btn){

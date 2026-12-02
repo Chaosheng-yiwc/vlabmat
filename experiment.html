@@ -475,9 +475,6 @@ var QUIZ = [
   {q:'n 型半导体的特征是？',
    o:['空穴为多子','电子为多数载流子，费米能级靠近导带','不含任何载流子','只能传导离子'], a:1,
    e:'n 型半导体电子为多子、费米能级靠近导带；p 型则空穴为多子、费米能级靠近价带。'},
-  {q:'Ⅱ 型异质结能带排列的主要优点是？',
-   o:['使带隙完全消失','光生电子与空穴在空间上分离、抑制复合','让两种材料都变成金属','只吸收红外光'], a:1,
-   e:'Ⅱ 型排列中电子与空穴分别聚集在不同半导体上实现空间分离；S-scheme 则进一步保留强氧化还原能力。'},
   {q:'g-C₃N₄ 的基本结构单元是？',
    o:['苯环','三-s-三嗪环（heptazine）','硅氧四面体','碳六十'], a:1,
    e:'g-C₃N₄ 以三-s-三嗪环（C₆N₇）为结构单元，通过末端 N 原子连接形成类石墨层状聚合物。'},
@@ -514,18 +511,12 @@ var QUIZ = [
   {q:'应变工程调控光催化材料电子结构的原理是？',
    o:['改变原子间距与轨道重叠程度，从而调制能带结构','只改变材料颜色','单纯提高熔点','使晶格缺陷消失'], a:0,
    e:'拉伸/压缩应变改变键长键角，影响轨道交叠与带宽，连续调节带隙与带边位置；本实验设置了 ±4% 应变系列。'},
-  {q:'S-scheme 异质结的优势在于？',
-   o:['在促进电荷分离的同时保留较强的氧化还原能力','使两种半导体都变为金属','完全消除复合','只适用于金属体系'], a:0,
-   e:'S 方案通过内建电场定向迁移载流子，保留强还原电子与强氧化空穴，兼顾分离效率与反应驱动力。'},
   {q:'增大光催化剂比表面积的意义是？',
    o:['提供更多表面活性位点、增强吸附与反应能力','使带隙变宽','降低材料稳定性','减少活性位点'], a:0,
    e:'比表面积越大，暴露的活性位越多，对底物吸附与表面反应越有利，是形貌调控的重要目标。'},
   {q:'DFT（密度泛函理论）作为"第一性原理"方法，其"第一性"指的是？',
    o:['仅基于量子力学基本方程与基本物理常数，不依赖经验拟合参数','历史上第一个提出的方法','最节省机时的方法','完全不做任何近似'], a:0,
    e:'第一性原理方法从量子力学基本方程出发，只用电子质量、电荷、普朗克常数等基本常数，无需经验参数。'},
-  {q:'Kohn-Sham 方程的核心思想是？',
-   o:['把多电子相互作用问题转化为有效势场中的单电子问题','直接精确求解多体 Schrödinger 方程','用经典牛顿力学描述电子','放弃量子力学框架'], a:0,
-   e:'Kohn-Sham 映射把相互作用多体体系化为等效单电子体系，全部复杂性归入交换关联泛函，是 DFT 实用化的基石。'},
   {q:'VASP 计算中，POSCAR 文件的内容是？',
    o:['晶胞参数与原子坐标信息','能带计算结果','赝势数据库','作业排队脚本'], a:0,
    e:'POSCAR 描述晶格矢量、原子种类与坐标（本实验为 g-C₃N₄ 单层 7 原子模型）；本征值结果在 EIGENVAL。'},
@@ -547,9 +538,6 @@ var QUIZ = [
   {q:'分波态密度（PDOS）的主要用途是？',
    o:['分析各原子与轨道（s/p 等）对电子态的贡献','测量样品厚度','计算作业排队时间','观察晶体形貌'], a:0,
    e:'PDOS 把总 DOS 按原子与轨道分解，可判断价带顶/导带底由哪些轨道主导，是掺杂改性分析的重要工具。'},
-  {q:'Bader 电荷分析用于研究？',
-   o:['原子之间的电荷转移数量','晶体生长速率','光催化产氢速率','杂质扩散系数'], a:0,
-   e:'Bader 分析按电子密度空间划分原子 basin，定量给出掺杂/吸附前后各原子的得失电子情况。'},
   {q:'光催化产氢对导带底位置的热力学要求是？',
    o:['比 H⁺/H₂ 电位更负（能量更高）','比 O₂/H₂O 电位更正','恰好等于真空能级','必须低于价带顶'], a:0,
    e:'导带底须位于 H⁺/H₂（0 V vs NHE）之上，光生电子才具备还原质子产氢的热力学驱动力。'},
@@ -565,12 +553,43 @@ var QUIZ = [
   {q:'本实验计算采用的 g-C₃N₄ 模型是？',
    o:['体相三层周期模型（R3m 相原胞，21 原子/胞）','含 30 Å 真空层的单层（slab）模型','孤立分子团簇模型','无结构模型'], a:0,
    e:'实验台真实计算采用体相 R3m 相 g-C₃N₄ 原胞（三层堆垛，21 原子/胞，K 网格 5×5×3）；含真空层的单层 slab 模型仅在演示模式的结构参考中出现。'},
-  {q:'本实验用"真空能级法"确定带边绝对位置的步骤是？',
-   o:['计算静电势得真空能级 → 功函数 Φ = E_vac − E_F 定位带边 → 换算 vs NHE','直接读取晶体颜色','只比较总能大小','测量样品厚度'], a:0,
-   e:'scf 中设 LVHAR 得到平均静电势，最大值即真空能级；E_abs = E_eig − E_vac，V(vs NHE) = −(E_abs + 4.44)。'},
-  {q:'本实验平台提交真实计算后，作业经过的四个阶段依次是？',
-   o:['结构优化 → SCF 自洽 → 能带计算 → 光学吸收','SCF 自洽 → 能带计算 → 态密度计算','能带 → SCF → DOS','只做 SCF'], a:0,
-   e:'平台 PBE 流水为四步：结构优化（ISIF=3）→ SCF 自洽（ICHARG=2）→ 能带（ICHARG=11）→ 光学吸收（LOPTICS）；暂不含独立 DOS 计算，能带展宽即可得态密度图像。'}
+  /* ↓↓↓ 2026-12-02 新增：锚定已学课程（材料科学基础/固体物理/物理化学/大学物理），降低难度 */
+  {q:'【材料科学基础】晶体区别于非晶体的本质特征是？',
+   o:['内部原子做周期性排列（长程有序）','外观一定有规则形状','一定含有金属元素','硬度一定更大'], a:0,
+   e:'晶体结构的本质是原子在三维空间中的周期性排列——这正是材料科学基础中布拉菲格子的核心思想，也是本实验能"建原胞再扩胞"建模的前提。'},
+  {q:'【材料科学基础】描述一种晶体结构，通常需要给出？',
+   o:['空间群与晶格常数（及原子坐标）','仅化学式','仅密度','仅颜色和硬度'], a:0,
+   e:'空间群给出对称性，晶格常数 a、b、c 给出周期大小，原子坐标给出每个原子的位置——三者齐备即可完整重建晶体结构。'},
+  {q:'【材料科学基础】晶体学中"原胞"指的是？',
+   o:['具有最小周期性重复单元的晶胞','任意画出的盒子','必须包含 100 个原子的胞','只含一个原子的胞'], a:0,
+   e:'原胞是体积最小的周期重复单元；本实验第①层先建 g-C₃N₄ 原胞，再扩为超胞做掺杂/缺陷计算。'},
+  {q:'【材料科学基础】计算中把原胞扩大成"超胞"的主要目的是？',
+   o:['容纳掺杂原子或缺陷，降低其周期性镜像相互作用','让计算更快','让晶体变成非晶体','增加晶体密度'], a:0,
+   e:'超胞越大，掺杂/缺陷离自身的周期镜像越远、相互作用越弱，越接近"孤立缺陷"的真实情形；本实验用 3×3×1 超胞做 O 掺杂与 C 空位。'},
+  {q:'【材料科学基础】在原子位置上拿走一个原子形成的缺陷属于？',
+   o:['点缺陷（空位）','线缺陷（位错）','面缺陷（晶界）','体缺陷（空洞）'], a:0,
+   e:'空位是最典型的零维点缺陷；本实验的 C 空位体系即移除 1 个 C 原子，观察其对能带的调制。'},
+  {q:'【材料现代测试技术】实验上测定晶体结构与晶格常数最常用的手段是？',
+   o:['X 射线衍射（XRD）','红外光谱','差热分析','透射电镜成像'], a:0,
+   e:'XRD 峰位由布拉格方程 2d·sinθ = nλ 决定，可定晶格常数与物相；计算的晶格常数可与实验 XRD 结果互证。'},
+  {q:'【固体物理】固体中电子能级分裂成"能带"的原因是？',
+   o:['大量原子周期性排列、波函数相互交叠','原子核的放射性','晶体缺陷太多','温度太低'], a:0,
+   e:'固体物理核心结论：周期势场中孤立原子的分立能级展宽为准连续能带，带与带之间为禁带——带隙即禁带宽度。'},
+  {q:'【固体物理】半导体的费米能级大致位于？',
+   o:['禁带中央附近','导带之上','价带之下','真空能级以上'], a:0,
+   e:'本征半导体费米能级位于禁带中央附近；能带图中费米能级是读取 VBM/CBM、判断载流子类型的参考基准。'},
+  {q:'【固体物理】能带计算中"k 点"指的是？',
+   o:['倒格空间（动量空间）中的采样点','某个原子的编号','晶格常数单位','软件版本号'], a:0,
+   e:'固体物理中电子态用波矢 k（倒格子空间）描述；布里渊区内 k 点取得越密，能量积分越精确——这正是第②层 K 点收敛测试的物理来源。'},
+  {q:'【固体物理】用有限大小的原胞模拟无限晶体时，需要施加？',
+   o:['周期性边界条件','自由边界条件','刚性墙边界','绝热边界'], a:0,
+   e:'周期性边界条件让有限原胞在空间上无限重复，是 DFT 计算能处理"无限晶体"的关键设定。'},
+  {q:'【物理化学】判断一个半反应能否自发进行，依据是？',
+   o:['比较两电极的氧化还原电位差（ΔG = −nFΔE）','比较材料密度','比较分子量','比较熔点'], a:0,
+   e:'物理化学中电位差决定反应驱动力：光催化全解水要求 CBM 比 0 V 更负、VBM 比 +1.23 V 更正，本质就是氧化还原电位匹配。'},
+  {q:'【大学物理】光子能量 E 与波长 λ 的关系是？',
+   o:['E = hc/λ，波长越短能量越大','E 与 λ 成正比','E 与光强成正比','E 只与光源温度有关'], a:0,
+   e:'E = hc/λ 是光电效应的核心；吸收边波长 λg = 1240/Eg（nm，Eg 取 eV）即由此而来。'}
 ];
 var QUIZ_KEY = 'ai_lab_quiz_' + (user ? user.sid : '');
 var quizSaved = null;
@@ -671,6 +690,7 @@ function gotoStep(i){
     }
   }else{
     extra.innerHTML = '';
+    /* 2026-12-02：已完成步骤保持按钮隐藏（侧栏可跳回）；修改答案后用下方「提交给教师」重交即可 */
     btn.style.display = done[i] ? 'none' : '';
   }
   renderSide();
@@ -708,7 +728,7 @@ function renderQuiz(){
   QUIZSET = pickQuiz();
   if(!quizT0) quizT0 = Date.now();
   var html = '<div class="panel"><h3>📝 预习测评 · 光催化材料基础（随机 10 题）</h3>' +
-    '<div class="hint" style="margin:0 0 12px">系统已从 50 题题库中为您随机抽取 10 题（每人试卷各不相同，选项顺序也已打乱）。全部作答后点击"交卷"，系统实时评分并自动上传教师端。下一步将呈现企业研发委托书，请阅读后确认认领任务。</div>';
+    '<div class="hint" style="margin:0 0 12px">系统已从 ' + QUIZ.length + ' 题题库中为您随机抽取 10 题（每人试卷各不相同，选项顺序也已打乱）。多数题目来自材料科学基础、固体物理等已学课程，先复习再作答更轻松。全部作答后点击"交卷"，系统实时评分并自动上传教师端。下一步将呈现企业研发委托书，请阅读后确认认领任务。</div>';
   QUIZSET.forEach(function(q, i){
     html += '<div class="qitem" id="q' + i + '"><div class="q">' + (i+1) + '. ' + chem(q.q) + '</div>';
     q.o.forEach(function(opt, j){
@@ -996,60 +1016,58 @@ var FILL_HTML = {
      '<input class="bl" id="f1a" placeholder="种类①">、' +
      '<input class="bl" id="f1b" placeholder="种类②">和' +
      '<input class="bl" id="f1c" placeholder="种类③">' +
-     '<span class="tk">（填 3 种即可）；</span> g-C<sub>3</sub>N<sub>4</sub> 的典型文献综述有<span class="tk">（填 2 篇即可）</span>' +
-     '<input class="bl blk" id="f1d" placeholder="文献①：作者. 题目. 期刊, 年份">' +
-     '<input class="bl blk" id="f1e" placeholder="文献②：作者. 题目. 期刊, 年份"></div></div>' +
+     '<span class="tk">（填 3 种即可）；</span> g-C<sub>3</sub>N<sub>4</sub> 的典型文献综述有<span class="tk">（填 1 篇即可）</span>' +
+     '<input class="bl blk" id="f1d" placeholder="文献：作者. 题目. 期刊, 年份（可用小碳老师检索）"></div></div>' +
      '<div class="fillq"><div class="qn"><b>2.</b> g-C<sub>3</sub>N<sub>4</sub> 作为光催化材料需要改性的地方是' +
-     '<textarea class="blta" id="f2" rows="2" placeholder="提示：可检索 g-C3N4 photocatalytic limitations 等关键词查阅文献，思考其在光催化分解水中的短板从何而来，并用查到的依据分条作答，不要照抄本提示。"></textarea></div></div>' +
+     '<textarea class="blta" id="f2" rows="2" placeholder="提示：g-C₃N₄ 最大的短板是载流子复合严重、量子效率低。可检索 g-C3N4 photocatalytic limitations，用查到的依据分 1-2 条作答即可。"></textarea></div></div>' +
      '<div class="fillq"><div class="qn"><b>3.</b> 掺杂、缺陷、应变等调控策略在第一性原理计算中的具体实施策略是' +
-     '<textarea class="blta" id="f3" rows="2" placeholder="提示：可按「模型怎么建（超胞大小、替换/移除/施加应变的方式）→ 算哪些性质 → 结果怎么对比」的思路，查阅文献中的实际做法后分条作答；具体参数以查到的文献为准。"></textarea></div></div>' +
+     '<textarea class="blta" id="f3" rows="2" placeholder="提示：结合材料科学基础与预习测评内容——掺杂=替换原子、缺陷=制造空位、应变=拉伸/压缩晶格。可按「模型怎么建 → 算哪些性质 → 结果怎么对比」分 1-3 条作答，也可先问小碳老师。"></textarea></div></div>' +
      '<div class="fillq"><div class="qn"><b>4.</b> 第一性原理对 g-C<sub>3</sub>N<sub>4</sub> 光催化材料的研究文献有<span class="tk">（填 1 篇）</span>' +
-     '<input class="bl blk" id="f4a" placeholder="文献：作者. 题目. 期刊, 年份">' +
+     '<input class="bl blk" id="f4a" placeholder="文献：作者. 题目. 期刊, 年份（可用小碳老师检索）">' +
      '<span class="tk">其主要研究结论是（查该论文的全文作答）</span>' +
-     '<textarea class="blta" id="f4b" rows="3" placeholder="查阅该论文全文后作答：计算/实验方法、获得的关键数据（带隙、带边位置等）与主要结论。"></textarea></div></div>',
+     '<textarea class="blta" id="f4b" rows="3" placeholder="查阅该论文全文后作答：计算/实验方法、关键数据（带隙、带边位置等）与主要结论，写 2-3 句即可。"></textarea></div></div>',
   4: '<div class="fillq"><div class="qn"><b>1.</b> 光催化分解水材料的计算方案是' +
-     '<textarea class="blta" id="f41" rows="2" placeholder="提示：可围绕「研究对象—计算内容—评估目标」三要素组织：要计算哪些电子结构性质、如何与可见光分解水制氢活性关联；查阅文献后用自己的语言概括。"></textarea></div></div>' +
+     '<textarea class="blta" id="f41" rows="2" placeholder="提示：围绕「研究对象—计算内容—评估目标」三要素组织：算哪些电子结构性质（能带/带隙/带边/吸收谱）、如何与可见光分解水活性关联。写 2-3 句即可，可先与小碳老师讨论。"></textarea></div></div>' +
      '<div class="fillq"><div class="qn"><b>2.</b> 晶体结构选取' +
      '<input class="bl" id="f42a" placeholder="查阅文献/数据库后填写（注明空间群与出处）">；超胞设置' +
-     '<input class="bl" id="f42b" placeholder="提示：查阅文献中构建超胞的常见做法，并说明选取理由"></div></div>' +
+     '<input class="bl" id="f42b" placeholder="如 3×3×1，并说明选取理由（提示：材料科学基础中的周期性概念）"></div></div>' +
      '<div class="fillq"><div class="qn"><b>3.</b> 典型的计算软件有' +
      '<input class="bl" id="f43a" placeholder="软件①">、' +
      '<input class="bl" id="f43b" placeholder="软件②">' +
      '<span class="tk">（填 2 种即可）</span>，其基本原理是' +
-     '<textarea class="blta" id="f43c" rows="2" placeholder="提示：可从「以什么为基本变量、求解什么方程、交换关联能如何处理」的思路查阅教材或文献后概括，两种软件可分别说明。"></textarea></div></div>' +
+     '<textarea class="blta" id="f43c" rows="2" placeholder="提示：都基于密度泛函理论（DFT）——以电子密度为基本变量求解单电子方程。写 1-2 句即可，两种软件可合并说明。"></textarea></div></div>' +
      '<div class="fillq"><div class="qn"><b>4.</b> 计算流程图（用文字按顺序描述各环节）' +
-     '<textarea class="blta" id="f44" rows="2" placeholder="提示：按「从建模到性质分析」的先后顺序思考各计算环节及其依赖关系，查阅文献中的计算流程描述后作答。"></textarea></div></div>',
+     '<textarea class="blta" id="f44" rows="2" placeholder="提示：按「建模 → 选参数 → 提交计算 → 结果分析」的顺序写 3-5 个环节即可。"></textarea></div></div>',
   5: '<div class="fillq"><div class="qn"><b>1.</b> g-C<sub>3</sub>N<sub>4</sub> 原胞的空间群是' +
-     '<input class="bl" id="f51" placeholder="查文献/数据库">，晶格常数 a=b=' +
+     '<input class="bl" id="f51" placeholder="查文献/数据库或问小碳老师">，晶格常数 a=b=' +
      '<input class="bl" id="f52" placeholder="保留2位小数">Å、c=' +
      '<input class="bl" id="f53" placeholder="保留2位小数">Å，原胞包含' +
      '<input class="bl" id="f54" placeholder="总原子数">个原子（C ' +
      '<input class="bl" id="f55" placeholder="C 数">个、N ' +
-     '<input class="bl" id="f56" placeholder="N 数">个）</div></div>' +
+     '<input class="bl" id="f56" placeholder="N 数">个）<span class="tk">（可先用小碳老师查询，再对照平台①层自动生成的参数核对）</span></div></div>' +
      '<div class="fillq"><div class="qn"><b>2.</b> 生成的结构文件是' +
      '<input class="bl blk" id="f57" placeholder="文件名 / 格式，如 POSCAR、cif">' +
      '<span class="tk">，核验其正确性的方法与结果是</span>' +
-     '<textarea class="blta" id="f58" rows="2" placeholder="提示：可从「与标准结构数据（数据库/文献值）对比」和「结构可视化检查」两个方向查阅资料后，写出具体的核验方法与结果。"></textarea></div></div>' +
+     '<textarea class="blta" id="f58" rows="2" placeholder="提示：两个方向任选——① 与数据库/文献的标准值对比；② 在平台①层三维视图中检查结构是否完整、无原子重叠。写 1-2 句即可。"></textarea></div></div>' +
      '<div class="fillq"><div class="qn"><b>3.</b> g-C<sub>3</sub>N<sub>4</sub> 的能带调控方法（掺杂、缺陷、应变）在本实验中的具体实施是' +
-     '<textarea class="blta" id="f59" rows="2" placeholder="提示：分别说明三种策略的模型构造方式（替换/移除的对象与位置、应变的施加方式）与算前算后要做的事；具体超胞大小、浓度与应变幅度请查阅文献后填写。"></textarea></div></div>',
+     '<textarea class="blta" id="f59" rows="2" placeholder="提示：本实验平台已给出现成做法——3×3×1 超胞中替换 1 个 N 为 O（掺杂）、移除 1 个 C（空位）、双轴应变 ±4%。分 1-3 条说明即可。"></textarea></div></div>',
   6: '<div class="fillq"><div class="qn"><b>1.</b> VASP 四个输入文件的作用：INCAR——' +
      '<input class="bl blk" id="f61" placeholder="一句话说明">；POSCAR——' +
      '<input class="bl blk" id="f62" placeholder="一句话说明">；KPOINTS——' +
      '<input class="bl blk" id="f63" placeholder="一句话说明">；POTCAR——' +
-     '<input class="bl blk" id="f64" placeholder="一句话说明"></div></div>' +
+     '<input class="bl blk" id="f64" placeholder="一句话说明"><span class="tk">（各一句话即可，可问小碳老师）</span></div></div>' +
      '<div class="fillq"><div class="qn"><b>2.</b> 平面波截断能（ENCUT）的物理含义是' +
-     '<textarea class="blta" id="f65" rows="2" placeholder="提示：可从「它限制/控制的是什么物理量、对精度与计算量的影响、实际计算中如何确定」三个角度查阅教材或文献后作答。"></textarea></div></div>' +
+     '<textarea class="blta" id="f65" rows="2" placeholder="提示：联系固体物理——晶体中电子波函数用平面波展开，ENCUT 限制展开中最大的平面波能量。写「它控制什么、对精度和计算量的影响、怎么定」1-3 句即可。"></textarea></div></div>' +
      '<div class="fillq"><div class="qn"><b>3.</b> 交换关联泛函 PBE 和 HSE06 的物理含义分别是：PBE——' +
-     '<textarea class="blta" id="f66" rows="2" placeholder="提示：可从「属于哪一类近似、交换关联能如何依赖电子密度、计算成本与精度上的优缺点」的角度查阅资料后作答。"></textarea>' +
+     '<textarea class="blta" id="f66" rows="2" placeholder="提示：PBE 是 GGA 类近似泛函——便宜、稳定，但带隙系统性低估。写 1-2 句即可。"></textarea>' +
      '<span class="tk">；HSE06——</span>' +
-     '<textarea class="blta" id="f67" rows="2" placeholder="提示：可从「它相对 PBE 混入了什么成分、对哪些性质更准确、计算代价如何变化」的角度查阅资料后作答。"></textarea></div></div>'
+     '<textarea class="blta" id="f67" rows="2" placeholder="提示：HSE06 混入 25% 精确交换——带隙更准，但计算耗时约为 PBE 的 5 倍。写 1-2 句即可。"></textarea></div></div>'
 };
 var FILL_FIELDS = {
   3: [['f1a', '第 1 题的「材料种类①」'],
       ['f1b', '第 1 题的「材料种类②」'],
       ['f1c', '第 1 题的「材料种类③」'],
-      ['f1d', '第 1 题的「文献综述①」'],
-      ['f1e', '第 1 题的「文献综述②」'],
+      ['f1d', '第 1 题的「文献综述」'],
       ['f2',  '第 2 题「需要改性的地方」'],
       ['f3',  '第 3 题「调控策略的实施方法」'],
       ['f4a', '第 4 题的「研究文献」'],
@@ -1082,7 +1100,7 @@ var FILL_BUILD = {
   3: function(v){
     return '【第 3 步 · 智能体研究资料调研｜任务说明问题作答复】\n' +
       '1. 光催化分解水材料的种类：' + v('f1a') + '、' + v('f1b') + '、' + v('f1c') +
-      '；g-C₃N₄ 的典型文献综述：' + v('f1d') + '；' + v('f1e') + '\n' +
+      '；g-C₃N₄ 的典型文献综述：' + v('f1d') + '\n' +
       '2. g-C₃N₄ 作为光催化材料需要改性的地方：' + v('f2') + '\n' +
       '3. 掺杂、缺陷、应变等调控策略在第一性原理计算中的具体实施策略：' + v('f3') + '\n' +
       '4. 第一性原理对 g-C₃N₄ 光催化材料的研究文献：' + v('f4a') +
@@ -1118,19 +1136,47 @@ function collectFill(){
   }
   return {text: FILL_BUILD[cur](fillVal)};
 }
+/* ---------- 2026-12-02 新增：第 3-6 步填空答案持久化（跨步/刷新不丢，支持改后重交） ---------- */
+var FILL_KEY = 'ai_lab_fill_v1_' + (user ? user.sid : '');
+var fillStore = {};
+try{ fillStore = JSON.parse(localStorage.getItem(FILL_KEY) || '{}'); }catch(e){ fillStore = {}; }
+function saveFill(){
+  if(!FILL_HTML[cur]) return;
+  var box = fillStore[cur] || (fillStore[cur] = {});
+  var fl = FILL_FIELDS[cur] || [];
+  for(var i = 0; i < fl.length; i++){
+    var el = document.getElementById(fl[i][0]);
+    if(el) box[fl[i][0]] = el.value;
+  }
+  try{ localStorage.setItem(FILL_KEY, JSON.stringify(fillStore)); }catch(e){}
+}
+function loadFill(i){
+  var box = fillStore[i];
+  if(!box) return;
+  var w = document.getElementById('fillWrap');
+  if(!w) return;
+  var els = w.querySelectorAll('input,textarea');
+  for(var k = 0; k < els.length; k++){
+    if(box[els[k].id] !== undefined) els[k].value = box[els[k].id];
+  }
+}
 function clearFill(){
   var w = document.getElementById('fillWrap');
   if(!w) return;
   var els = w.querySelectorAll('input,textarea');
   for(var i = 0; i < els.length; i++) els[i].value = '';
 }
-/* 第 3–6 步显示按步骤生成的填空题；其它步骤显示自由文本提交 */
+/* 第 3–6 步显示按步骤生成的填空题（答案自动保存/回填）；其它步骤显示自由文本提交 */
 function setSubMode(i){
   var fill = document.getElementById('fillWrap'), free = document.getElementById('freeWrap');
   if(!fill || !free) return;
   var tpl = FILL_HTML[i] || '';
   fill.style.display = tpl ? '' : 'none';
-  fill.innerHTML = tpl ? '<div class="hint" style="margin:0 0 8px">对照任务说明逐题作答，<b>每空必填</b>；文献按「作者. 题目. 期刊, 年份」写全，便于教师端核验。</div>' + tpl : '';
+  fill.innerHTML = tpl ? '<div class="hint" style="margin:0 0 8px">对照任务说明逐题作答，<b>每空必填</b>；文献按「作者. 题目. 期刊, 年份」写全，便于教师端核验。<b style="color:#1a5dab">答案自动保存</b>，中途切步骤或刷新页面都不会丢失，提交后可随时修改重新提交（教师端以最新一次为准）。</div>' + tpl : '';
+  if(tpl){
+    loadFill(i);   /* 回填已保存答案（2026-12-02） */
+    fill.oninput = saveFill;   /* 每次输入实时保存 */
+  }
   free.style.display = tpl ? 'none' : '';
   var h = document.getElementById('subH4');
   if(h) h.innerHTML = tpl ? '① 提交结果<span style="font-weight:400;font-size:12px;color:#9aa7b6">　按任务说明填空作答，附件可选</span>'
@@ -1160,11 +1206,12 @@ function doSubmit(){
     }
     api('/api/submit', payload, function(res){
       if(res.ok){
-        if(FILL_HTML[cur]) clearFill();
+        /* 2026-12-02：提交成功后不再清空填空答案——保留现场供学生修改重交；自由文本仍清空 */
+        if(FILL_HTML[cur]) saveFill();
         else document.getElementById('subContent').value = '';
         fileEl.value = '';
         document.getElementById('fileInfo').textContent = '';
-        setSubMsg('✓ 提交成功，教师端已收到。', true);
+        setSubMsg('✓ 提交成功，教师端已收到' + (FILL_HTML[cur] ? '。答案已保留，可修改后重新提交（以最新一次为准）。' : '。'), true);
         loadMine();
         ilabMarkSubmit(cur, content, !!file);   /* 第 3/4 步：调研与方案设计的达成证据 */
       }else setSubMsg(res.msg || '提交失败', false);

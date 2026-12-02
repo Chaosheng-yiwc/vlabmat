@@ -72,6 +72,7 @@
   .cat-data{background:#fff6e5;color:#8a6d1a}
   .cat-guide{background:#f4edfb;color:#6b3fa0}
   .cat-pol{background:#fdeeee;color:#b03434}
+  .cat-faq{background:#eaf7f7;color:#0e7a7a}
   .kb-card h3{font-size:14.5px;line-height:1.55;color:var(--ink)}
   .kb-card .src{font-size:12.3px;color:var(--sub);line-height:1.6}
   .kb-card .sum{font-size:13px;line-height:1.75;color:#2c3b4e}
@@ -110,6 +111,7 @@
     <span class="chip" data-cat="data" onclick="pickCat(this)">📊 平台数据</span>
     <span class="chip" data-cat="guide" onclick="pickCat(this)">🧭 方法讲义</span>
     <span class="chip" data-cat="pol" onclick="pickCat(this)">🏛 国家政策</span>
+    <span class="chip" data-cat="faq" onclick="pickCat(this)">📌 高频问答</span>
   </div>
   <div class="hint-bar">
     本知识库是<b>实验完成后</b>的拓展读物，由教师整理维护：文献条目均经核实、附真实出处（部分 2025 年最新文献附全文 PDF 可直接下载），另设「国家政策」专栏收录氢能与双碳相关政策进展；小碳老师回答文献类问题时只会引用本库条目。点击卡片底部「详细内容」展开全文摘要。
@@ -148,7 +150,7 @@ function fesc(s){ return fchem(esc(s)); }
 var user = null;
 try{ user = JSON.parse(localStorage.getItem('ai_lab_auth') || 'null'); }catch(e){}
 var CATN = { lit: '文献', struct: '结构与电位', data: '平台数据', guide: '方法讲义', pol: '国家政策' };
-var CATCLS = { lit: 'cat-lit', struct: 'cat-struct', data: 'cat-data', guide: 'cat-guide', pol: 'cat-pol' };
+var CATCLS = { lit: 'cat-lit', struct: 'cat-struct', data: 'cat-data', guide: 'cat-guide', pol: 'cat-pol', faq: 'cat-faq' };
 var curCat = 'all';
 
 if (user && user.name) document.getElementById('stuName').textContent = user.name;

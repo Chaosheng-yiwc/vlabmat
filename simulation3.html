@@ -742,7 +742,7 @@ function submitReal(){
   if (!planAvailable(STATE.sys, STATE.strain, STATE.encut, STATE.func)){
     realLog('[计算] ✗ 参数组合（体系=' + SYS[STATE.sys].name + '、应变=' + STATE.strain + '%、ENCUT=' + STATE.encut + '、泛函=' + STATE.func + '）暂无计算数据——' +
       (STATE.func === 'HSE06'
-        ? 'HSE06 已入库组合：本征 ε = −4 ~ +4 全系列；O-掺杂 ε = −3 / 0 / +1 / +2（均 ENCUT 500）；其余组合正在集群补算，可先选用 PBE 完成实验。'
+        ? '第③层 HSE06 仅开放本征 ε = 0（ENCUT 500，用于与 PBE 对比）；O-掺杂 / C-空位体系的 HSE06 在第④层全系列开放。'
         : '请按实验指导书调整参数后重新提交。'));
     return;
   }
@@ -859,7 +859,9 @@ function playPipeline(res, done){
     }
     var s = S[i++];
     realLog(s.t);
-    setTimeout(next, s.d);
+    /* 2026-12-02 学生反馈：教学环节用时偏短——HSE06 逐行延时翻倍，
+       让 log 滚动总时长约为 PBE 的 2 倍，直观体现"杂化泛函更准但更耗时" */
+    setTimeout(next, s.d * (hse ? 2 : 1));
   })();
 }
 function fetchFinal(jobId, btn){
