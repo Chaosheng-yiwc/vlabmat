@@ -924,18 +924,48 @@ function finishReal(r){
 }
 
 /* ================= ④ 调控方案对比与判断（第④层 · 30 分） ================= */
-/* 探索广度自动评分：按本人历次计算记录中不同「体系 × 应变」组合数计分（≥4 种满分 6 分） */
+/* 探索广度自动评分：按本人历次计算记录中不同「体系 × 应变」组合数计分
+   （2026-12-05 收紧：≥6 种拿满 6 分，4 种只得 2 分——防止低探索度刷满） */
 function exploreScore(){
   var n = REC.countDistinct();
-  return [n >= 4 ? 6 : (n === 3 ? 4 : (n === 2 ? 3 : (n === 1 ? 2 : 0))), n];
+  return [n >= 6 ? 6 : (n === 5 ? 4 : (n === 4 ? 2 : (n === 3 ? 1 : 0))), n];
 }
 function refreshExplore(){
   var b = document.getElementById('exploreBox');
   if (!b) return;
   var n = REC.countDistinct();
   b.innerHTML = '📊 探索记录：你已完成 <b>' + n + '</b> 种不同「体系 × 应变」组合的计算' +
-    (n >= 4 ? '（≥ 4 种，探索广度满分 6 分 ✓）' : '，探索 <b>4 种及以上</b>可得满分 6 分——继续切换体系 / 应变计算') + '。';
+    (n >= 6 ? '（≥ 6 种，探索广度满分 6 分 ✓）' : '，探索 <b>6 种及以上</b>可得满分 6 分（5 种 4 分、4 种 2 分）——继续切换体系 / 应变计算') + '。';
 }
+/* ③-pH/带边统一校验基准（2026-12-05 打分收紧）：
+   HSE06 带边参考表 [cbm_nhe, vbm_nhe]，逐点取自 PRECALC 结果库三体系 × ε=-4~+4 真实计算
+   （与学生在第③步算到的数据完全同源——定量判据以 HSE06 为准，与第③层 Q4 教学结论一致）。
+   判据：m1 = E(H⁺/H₂) − CBM（还原余量）、m2 = VBM − E(O₂/H₂O)（氧化余量），均 > 0 才可行；
+   最优 pH = 使 min(m1, m2) 最大（两侧过电位平衡）的档位。 */
+var HSE_EDGE = {
+  pristine: {'-4':[-1.320,1.400],'-3':[-1.341,1.421],'-2':[-1.359,1.439],'-1':[-1.377,1.457],
+             '0':[-1.393,1.473],'1':[-1.407,1.487],'2':[-1.421,1.501],'3':[-1.434,1.514],'4':[-1.446,1.526]},
+  o_dop:    {'-4':[-1.211,1.291],'-3':[-1.215,1.295],'-2':[-1.218,1.298],'-1':[-1.220,1.300],
+             '0':[-1.222,1.302],'1':[-1.222,1.302],'2':[-1.223,1.303],'3':[-1.223,1.303],'4':[-1.222,1.302]},
+  c_vac:    {'-4':[-0.003,0.083],'-3':[-0.009,0.089],'-2':[-0.009,0.089],'-1':[-0.005,0.085],
+             '0':[-0.011,0.091],'1':[-0.005,0.085],'2':[-0.013,0.093],'3':[-0.013,0.093],'4':[-0.003,0.083]}
+};
+var PH_GRID = [0, 2, 4, 7, 10, 12, 14];
+function phScore(sys, st, ph){
+  var e = HSE_EDGE[sys][String(st)];
+  function margins(p){ return [-0.059 * p - e[0], e[1] - (1.23 - 0.059 * p)]; }
+  var m = margins(ph);
+  var best = -9, bestPh = 0;
+  PH_GRID.forEach(function(p){
+    var x = margins(p), mm = Math.min(x[0], x[1]);
+    if (mm > best){ best = mm; bestPh = p; }
+  });
+  if (best <= 0) return { pts: 3, m1: m[0], m2: m[1], best: best, bestPh: bestPh, dead: true };
+  if (m[0] <= 0 || m[1] <= 0) return { pts: 0, m1: m[0], m2: m[1], best: best, bestPh: bestPh, dead: false };
+  var ratio = Math.min(m[0], m[1]) / best;
+  return { pts: ratio >= 0.85 ? 3 : (ratio >= 0.6 ? 2 : 1), m1: m[0], m2: m[1], best: best, bestPh: bestPh, dead: false };
+}
+
 /* ④ 三部分判读的体系定义（应变 −4%~+4%，pH 档位与上方选择器一致） */
 var QUIZ_PARTS = [
   { sys: 'pristine', name: '本征 g-C<sub>3</sub>N<sub>4</sub>',
@@ -962,7 +992,8 @@ function buildQuiz(){
   }).join('');
   box.innerHTML =
     '<div style="background:#eef4fb;border:1.5px solid #cfe0f2;border-radius:9px;padding:9px 13px;margin-bottom:10px;font-size:13.5px;line-height:1.9;color:#1c2a3a">' +
-    '<b style="color:#0e3a6d">🎯 第④层目标检验：三种体系各自的最优调控方案？</b>（本层 30 分 · 三层合计 100 分）分三部分，分别给出<b>本征、O-掺杂、C-空位</b> g-C<sub>3</sub>N<sub>4</sub> 的最优应变方案与溶液 pH——结论须由你自己的计算得出，平台不预设答案；所选应变方案应有你本人该「体系 × 应变」的计算数据支撑（未算过的方案请先到第③步补算验证）。</div>' +
+    '<b style="color:#0e3a6d">🎯 第④层目标检验：三种体系各自的最优调控方案？</b>（本层 30 分 · 三层合计 100 分）分三部分，分别给出<b>本征、O-掺杂、C-空位</b> g-C<sub>3</sub>N<sub>4</sub> 的最优应变方案与溶液 pH——结论须由你自己的计算得出，平台不预设答案；所选应变方案应有你本人该「体系 × 应变」的计算数据支撑（未算过的方案请先到第③步补算验证）。' +
+    '<div style="margin-top:4px">评分构成：探索广度 6 分（≥ 6 种组合拿满）＋ 三部分各 8 分（数据支撑 2 + 应变方案 3 + pH 平衡判据 3，带边判据以 HSE06 数据统一校验）。</div></div>' +
     '<div id="exploreBox" style="background:#f6f9fd;border:1.5px solid #cfe0f2;border-radius:9px;padding:7px 12px;margin-bottom:10px;font-size:12.8px;color:#33415a"></div>' +
     '<div style="background:#fff8e8;border:1.5px solid #f0dfb2;border-radius:9px;padding:9px 13px;margin-bottom:10px;font-size:13.2px;line-height:1.95;color:#4a3a12">' +
     '<b style="color:#7a5a10">💡 思考提示</b>（方案设计的统一标尺）：可以从以下几个方面考虑——<br>' +
@@ -989,16 +1020,42 @@ function gradeQuiz(){
   STATE.answered = true;
   var ex = exploreScore();
   var pts = ex[0], html = '';
-  html += '<div class="ans-ok">📊 探索广度（已完成 ' + ex[1] + ' 种「体系 × 应变」组合，满分 6 分：≥ 4 种拿满）</div>';
+  html += '<div class="' + (ex[0] >= 6 ? 'ans-ok' : 'ans-no') + '">📊 探索广度：已完成 ' + ex[1] +
+    ' 种「体系 × 应变」组合（满分 6 分：≥ 6 种拿满）——得 ' + ex[0] + ' / 6</div>';
+  var RN = ['一', '二', '三'];
   QUIZ_PARTS.forEach(function(P, i){
     var k = picks[i];
+    var tag = RN[i];
+    /* 数据支撑 2 分：该「体系 × 应变」必须有本人计算记录 */
     var sup = REC.hasAny(P.sys, k.s);
-    var sub = 3 + (sup ? 5 : 0);
+    var sub = sup ? 2 : 0;
+    html += '<div class="' + (sup ? 'ans-ok' : 'ans-no') + '">' + (sup ? '✓' : '✗') + ' ' + tag + ' 数据支撑：' + P.name +
+      ' ε = ' + k.s + ' %（' + (sup ? '有本人计算数据，2 / 2' : '未计算，0 / 2——到第③步补算后重新提交可得分') + '）</div>';
+    /* 应变优选 3 分：教学标准 ε = 0 保持本征（应变需外场维持，调控收益有限）；|ε|=1 可接受 */
+    var as = Math.abs(k.s);
+    var sPts = k.s === 0 ? 3 : (as === 1 ? 1 : 0);
+    sub += sPts;
+    html += '<div class="' + (sPts === 3 ? 'ans-ok' : 'ans-no') + '">' + (sPts === 3 ? '✓' : (sPts > 0 ? '△' : '✗')) + ' ' + tag +
+      ' 应变方案：ε = ' + k.s + ' %（' + sPts + ' / 3）——' +
+      (k.s === 0 ? '保持无应变：应变需持续外场维持，且对带边/可见光吸收无实质改善，最优方案不叠加应变'
+                 : (as === 1 ? '小应变可接受但非最优：引入外场维持成本，带边收益有限'
+                             : '较大应变非最优：计算显示带隙/带边并未因应变改善，还需外场维持')) + '</div>';
+    /* pH 平衡判据 3 分：HSE06 带边校验——两侧余量均 > 0 才可行，min 余量越接近该应变下最优档越好 */
+    var ph = phScore(P.sys, k.s, k.p);
+    sub += ph.pts;
+    html += '<div class="' + (ph.pts >= 2 ? 'ans-ok' : 'ans-no') + '">' + (ph.pts === 3 ? '✓' : (ph.pts > 0 ? '△' : '✗')) + ' ' + tag +
+      ' pH 选择：pH = ' + k.p + '（' + ph.pts + ' / 3）——';
+    if (ph.dead){
+      html += 'C-空位使带隙崩塌（E<sub>g</sub> ≈ 0.1 eV），任何 pH 下带边均无法包住水的氧化还原电位线，体系不可行、pH 无从优化（此项按满分计）';
+    } else {
+      html += '还原余量 ' + ph.m1.toFixed(2) + ' eV / 氧化余量 ' + ph.m2.toFixed(2) + ' eV（HSE06 带边校验，均须 &gt; 0）；' +
+        (ph.pts === 3 ? '两侧过电位平衡良好（该应变下最优 pH 档即为此附近）'
+                      : (ph.pts === 2 ? '可行，但两侧过电位尚不平衡——pH 决定两条水线的位置，应使带边到两线的最小余量尽量大'
+                                      : (ph.pts === 1 ? '可行但严重失衡：一侧余量过大、另一侧逼近水线，过电位分配不合理'
+                                                      : '带边未能包住水的氧化还原电位线，该 pH 下体系不可行')));
+    }
+    html += '</div>';
     pts += sub;
-    html += '<div class="' + (sup ? 'ans-ok' : 'ans-no') + '">' + (sup ? '✓ ' : '△ ') +
-      ['一', '二', '三'][i] + '、' + P.name + '：ε = ' + k.s + ' %，pH = ' + k.p +
-      (sup ? '（方案有你本人的计算数据支撑，8/8）'
-           : '（该应变组合你尚未计算，得 3/8——到第③步补算验证该方案后重新提交可拿满分）') + '</div>';
   });
   html += QUIZ_PARTS.map(function(P){ return '<div class="hint">' + chem(P.ref) + '</div>'; }).join('');
   STATE.score = pts;                    // 本层得分（满分 30：探索 6 + 三部分各 8）
