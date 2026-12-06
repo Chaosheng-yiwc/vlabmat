@@ -41,7 +41,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>报告撰写 · 计算报告与答辩反思提交</title>
+<title>报告撰写 · 计算报告与实验反思提交</title>
 <style>
   :root{--ink:#1a2332;--sub:#5a6b80;--line:#dfe6ee;--bg:#f3f6fa;--blue:#1a5dab;--blue-d:#12447e;
         --gold:#c9a227;--green:#2e8b57;--card:#fff}
@@ -127,7 +127,7 @@
 <body>
 
 <div class="topbar">
-  <div class="t">📄 报告撰写 · 《材料筛选评估报告》与答辩反思</div>
+  <div class="t">📄 报告撰写 · 《材料筛选评估报告》与实验反思</div>
   <div class="meta">
     <span>学生：<b id="stuName">—</b></span>
     <a class="quit jump" href="experiment.html">📖 研究资料调研</a>
@@ -140,7 +140,7 @@
 
   <div class="hero">
     <h1>实验的最后两个环节：报告与反思</h1>
-    <p>完成 22 步实验流程与 3D 仿真计算后，请先点屏幕右上角「🤖 小碳老师」悬窗<b>与智能体讨论计算结果的物理含义</b>（带隙与可见光吸收、带边位置与水分解电势匹配、应变/掺杂/缺陷的调控机理等），并让 AI 辅助生成报告初稿；再按学术规范修改定稿，提交<b>《材料筛选评估报告》</b>（第 18–19 步 · 实验报告）与<b>答辩反思</b>（第 20–22 步）。
+    <p>完成 22 步实验流程与 3D 仿真计算后，请先点屏幕右上角「🤖 小碳老师」悬窗<b>与智能体讨论计算结果的物理含义</b>（带隙与可见光吸收、带边位置与水分解电势匹配、应变/掺杂/缺陷的调控机理等），并让 AI 辅助生成报告初稿；再按学术规范修改定稿，提交<b>《材料筛选评估报告》</b>（第 18–19 步 · 实验报告）与<b>实验反思</b>（第 20–22 步）。
        报告建议结构：研究背景 → 计算方法（VASP/PBE、ENCUT、K 网格）→ 结果与讨论（带隙 / 带边 / 光催化活性）→ 结论与展望。</p>
   </div>
 
@@ -159,15 +159,15 @@
   </div>
 
   <div class="panel">
-    <h3>② 答辩反思提交</h3>
-    <div class="meta">对应第 20 步"小组答辩与同伴互评"、第 21 步"反思与改进" · 成绩类型：答辩反思</div>
-    <p class="desc">完成小组答辩后，撰写反思日志：本次实验中 <b>AI 的作用与局限</b>（三关流程：AI 生成 — 人工核验 — 计算验证）、自身<b>计算能力的成长与不足</b>（建模 / 收敛测试 / 后处理）、以及<b>下一步的改进方向</b>（如燃料电池催化、光伏材料等关联体系）。支持附件。</p>
+    <h3>② 实验反思提交</h3>
+    <div class="meta">对应第 20–21 步「同伴互评与反思改进」 · 成绩类型：实验反思</div>
+    <p class="desc">撰写反思日志：本次实验中 <b>AI 的作用与局限</b>（三关流程：AI 生成 — 人工核验 — 计算验证）、自身<b>计算能力的成长与不足</b>（建模 / 收敛测试 / 后处理）、以及<b>下一步的改进方向</b>（如燃料电池催化、光伏材料等关联体系）。支持附件。</p>
     <textarea id="refContent" class="in" rows="7" placeholder="反思日志正文……"></textarea>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
       <label class="filebtn">📎 选择附件（≤10MB）<input type="file" id="refFile" style="display:none" onchange="onPick('refFile','refFileInfo')"></label>
       <span id="refFileInfo" class="hint" style="margin:0"></span>
     </div>
-    <button class="go-btn" onclick="doSubmit('ref')">📤 提交答辩反思</button>
+    <button class="go-btn" onclick="doSubmit('ref')">📤 提交实验反思</button>
     <span id="refMsg"></span>
   </div>
 
@@ -176,7 +176,7 @@
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <button class="go-btn" id="finishLabBtn" onclick="finishLab()" style="display:none;background:#c9a227;color:#1c2a3a;font-weight:700">🏁 结束实验</button>
       <span id="labFinishTag" style="display:none;color:#a8842c;font-weight:700"></span>
-      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。请先确认上方 ① 的实验报告与答辩反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
+      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。请先确认上方 ① 的实验报告与实验反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
     </div>
     <div class="hint">与 AI 助教"小碳老师"（自建 DeepSeek，需登录实验账号）讨论计算结果的物理含义，建议围绕：① 计算得到的带隙值与可见光吸收范围（λg = 1240/Eg）的关系；② 带边位置（VBM/CBM）相对水的氧化还原电势（0 / −4.44 eV vs 真空）是否满足全解水；③ 双轴应变、O-掺杂、C-空位各自如何调控能带结构及其物理机理；④ ENCUT 与 K 网格收敛性测试结论。讨论完成后，请让助教按"研究背景 → 计算方法 → 结果与讨论 → 结论与展望"框架引导你梳理《材料筛选评估报告》思路，独立撰写并人工核验数据后到 ① 提交。对话记录全程留痕、教师端可查。</div>
   </div>
@@ -248,15 +248,15 @@ function doSubmit(which){
   }
   var fileEl = document.getElementById(isRpt ? 'rptFile' : 'refFile');
   var file = fileEl.files[0];
-  var kind = isRpt ? '计算报告' : '答辩反思';
-  var step = isRpt ? '第19-20步 · 计算报告与点评' : '第21-22步 · 答辩与反思';
+  var kind = isRpt ? '计算报告' : '实验反思';
+  var step = isRpt ? '第19-20步 · 计算报告与点评' : '第21-22步 · 实验反思';
   var title, content;
   if (isRpt){
     title = document.getElementById('rptTitle').value.trim();
     content = document.getElementById('rptContent').value.trim();
     if (!title && !file) return setMsg(msgEl, '请填写报告标题（附件文件名不含标题）。', false);
   } else {
-    title = '答辩反思（' + (user ? user.name : '') + '）';
+    title = '实验反思（' + (user ? user.name : '') + '）';
     content = document.getElementById('refContent').value.trim();
     if (!content && !file) return setMsg(msgEl, '请填写反思内容或上传附件。', false);
   }
@@ -435,7 +435,7 @@ function finishLab(){
     return;
   }
   var total = labScore();
-  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认上方实验报告与答辩反思均已提交后再结束。')) return;
+  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认上方实验报告与实验反思均已提交后再结束。')) return;
   var btn = document.getElementById('finishLabBtn');
   if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
   ilabUpload(total, function(res){

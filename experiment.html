@@ -305,7 +305,7 @@
 
     <div style="text-align:center;margin:6px 0 30px">
       <button class="go-btn" id="submitBtn" onclick="submitStep()">✓ 完成本步，进入下一步</button>
-      <div id="allDone" class="done-tip" style="margin-top:12px;display:none">🎉 研究资料调研全部完成！请点击右上角"🔬 3D 仿真实验台"进行计算模拟，实验结束后到"📄 报告提交页"提交计算报告与答辩反思。</div>
+      <div id="allDone" class="done-tip" style="margin-top:12px;display:none">🎉 研究资料调研全部完成！请点击右上角"🔬 3D 仿真实验台"进行计算模拟，实验结束后到"📄 报告提交页"提交计算报告与实验反思。</div>
     </div>
   </div>
 </div>
@@ -708,7 +708,7 @@ function renderSide(){
     }
   });
   html += '<h4>流程衔接</h4><div style="padding:0 16px 20px;font-size:12px;color:#9aa7b6;line-height:1.8">' +
-          '本板块完成研究资料调研后：<br>① 点击右上角 <b style="color:#c9a227">🔬 3D 仿真实验台</b> 进行建模与真实集群计算；<br>② 实验完成后到 <b style="color:#2e8b57">📄 报告提交页</b> 提交计算报告与答辩反思。</div>';
+          '本板块完成研究资料调研后：<br>① 点击右上角 <b style="color:#c9a227">🔬 3D 仿真实验台</b> 进行建模与真实集群计算；<br>② 实验完成后到 <b style="color:#2e8b57">📄 报告提交页</b> 提交计算报告与实验反思。</div>';
   document.getElementById('side').innerHTML = html;
   var ndone = 0;
   for(var k=1;k<=NSTEP;k++) if(done[k]) ndone++;
@@ -732,7 +732,7 @@ function gotoStep(i){
     document.getElementById('stTime').textContent = '—';
     document.getElementById('stScore').textContent = '—';
     document.getElementById('stType').textContent = '—';
-    document.getElementById('stDesc').textContent = '你已完成本板块全部 ' + NSTEP + ' 步。请点击右上角"🔬 3D 仿真实验台"进行结构建模与真实集群计算，实验结束后到"📄 报告提交页"提交计算报告与答辩反思。';
+    document.getElementById('stDesc').textContent = '你已完成本板块全部 ' + NSTEP + ' 步。请点击右上角"🔬 3D 仿真实验台"进行结构建模与真实集群计算，实验结束后到"📄 报告提交页"提交计算报告与实验反思。';
     btn.style.display = 'none';
     document.getElementById('allDone').style.display = '';
     extra.innerHTML = '';
