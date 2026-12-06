@@ -435,8 +435,7 @@ function finishLab(){
     return;
   }
   var total = labScore();
-  var warn = total < 60 ? '\n\n⚠ 注意：当前三层仿真合计仅 ' + total + ' / 100——②③④层判读可能尚未全部提交，未提交部分将按当前得分计！' : '';
-  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩（当前合计 ' + total + ' / 100），无法再修改或重新提交。\n请确认上方实验报告与答辩反思均已提交后再结束。' + warn)) return;
+  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认上方实验报告与答辩反思均已提交后再结束。')) return;
   var btn = document.getElementById('finishLabBtn');
   if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
   ilabUpload(total, function(res){
