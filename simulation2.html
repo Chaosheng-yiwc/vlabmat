@@ -327,7 +327,7 @@
     <div class="chart-row">
       <div class="chart-box"><h4>测试一 · 截断能收敛曲线（总能 &amp; 耗时）</h4><canvas id="encCv"></canvas></div>
       <div class="chart-box"><h4>测试二 · K 点密度收敛曲线（总能 &amp; 耗时）</h4><canvas id="kmCv"></canvas></div>
-      <div class="chart-box"><h4>最终参数选择（判读 · 20 分）</h4><div id="finalSel" style="flex:1;width:100%;min-height:0;overflow:auto;padding:4px 6px;font-size:12.8px;line-height:1.85"></div></div>
+      <div class="chart-box"><h4>最终参数选择</h4><div id="finalSel" style="flex:1;width:100%;min-height:0;overflow:auto;padding:4px 6px;font-size:12.8px;line-height:1.85"></div></div>
     </div>
 
     <div class="concl" id="conclBox">
@@ -476,13 +476,25 @@ var STATE = {
    REC：历次真实计算登记（键 sys|strain|encut|func → Eg），供收敛记录表与探索广度自动评分。 */
 var SCORES = (function(){
   var KEY = 'ai_lab_sim3_scores';
+  function maxOf(k){ return k === 'g1' ? 40 : 30; }
+  function clamp(k, val){
+    var n = Number(val);
+    if (!isFinite(n)) n = 0;
+    return Math.max(0, Math.min(maxOf(k), Math.round(n)));
+  }
   var s = {g1: 0, g2: 0, g3: 0};
-  try{ var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object'){ s.g1 = v.g1|0; s.g2 = v.g2|0; s.g3 = v.g3|0; } }catch(e){}
+  try{
+    var v = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (v && typeof v === 'object'){
+      s.g1 = clamp('g1', v.g1); s.g2 = clamp('g2', v.g2); s.g3 = clamp('g3', v.g3);
+    }
+  }catch(e){}
   function set(k, val){
-    s[k] = Math.max(0, Math.min(k === 'g1' ? 40 : 30, Math.round(val)));
+    if (k !== 'g1' && k !== 'g2' && k !== 'g3') return;
+    s[k] = clamp(k, val);
     try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
   }
-  function total(){ return Math.min(100, (s.g1|0) + (s.g2|0) + (s.g3|0)); }
+  function total(){ return Math.max(0, Math.min(100, s.g1 + s.g2 + s.g3)); }
   return {s: s, set: set, total: total};
 })();
 /* 「结束实验」锁定（2026-12-06）：锁标记由 experiment.html 写入，全站页面共用门控 */
@@ -887,7 +899,7 @@ function buildQuiz(){
   var selW = 'class="sel" style="display:inline-block;width:160px;padding:4px 8px;margin:0 4px"';
   box.innerHTML =
     '<div style="background:#eef4fb;border:1.5px solid #cfe0f2;border-radius:9px;padding:9px 13px;margin-bottom:10px;font-size:13.5px;line-height:1.9;color:#1c2a3a">' +
-    '<b style="color:#0e3a6d">🎯 第②层判读（20 分）</b>：依据你自己测得的收敛曲线（右上两图）与数据表（下方汇总）作答。全部参数档位算完后，右上「最终参数选择」开放（另 20 分）。</div>' +
+    '<b style="color:#0e3a6d">🎯 第②层判读</b>：依据你自己测得的收敛曲线（右上两图）与数据表（下方汇总）独立作答。全部参数档位算完后，右上「最终参数选择」开放。</div>' +
     '<span style="font-size:12.5px;color:#0e3a6d;font-weight:700;display:block;margin:2px 0 2px">测试一 · 截断能（总能收敛 + 耗时）</span>' +
     '<label>Q1. 你的总能曲线并不单调：400→500 逐步回升，550→600 又突然跳低。造成这种非单调行为的主要原因是' +
     '<select id="q1" ' + selW + '><option value="">请选择</option><option>FFT 网格随截断能跳档（基组振荡）</option><option>SCF 自洽未收敛</option><option>K 点采样随截断能变化</option><option>赝势文件不一致</option></select>' +
@@ -912,24 +924,23 @@ function gradeQuiz(){
   }
   STATE.answered = true;
   var res = [];
-  /* 反馈去答案化（2026-12-06，教学提示词铁律）：答对给完整解析，答错只给思考方向、不直接给正确选项 */
+  /* 判读结果仅用于内部计分；学生端不展示答案、对错或得分。 */
   res.push([v('q1').indexOf('FFT') === 0, 'Q1 非单调行为：VASP 按截断能自动选 FFT 精细网格——550→600 时 xy 由 56 跳到 60，增强电荷离散化表达改变导致能量跳 36 meV，属正常基组振荡；SCF 判据 EDIFF=1E-5 的噪声仅 1e-5 eV 量级，不足以解释', '再看你的总能曲线：跳变恰恰发生在 550→600 的截断能跨档处。想一想 VASP 在截断能跨档时 FFT 精细网格会发生什么变化，它如何影响电荷的离散化表达。', 6]);
   res.push([v('q2') === '近似线性增大', 'Q2 耗时：截断能增大 → 平面波基数增多，集群实测耗时 17 → 26 s 近似线性增大（看你的数据表耗时列）', '逐档对照数据表最后一列的实测耗时，看 400→600 随截断能增大的整体变化趋势，再联系平面波基数与截断能的关系。', 4]);
   res.push([v('q3').indexOf('c 方向') === 0, 'Q3 各向异性采样：2×2×1 在 c* 方向只取了 Γ 点，层间色散完全没采到；c ≈ 2a 使比例网格 z 向点数减半，z 由 1→2 带来主要收敛增益（3×3×2 起与最密网格偏差 &lt; 4 meV）', '比例网格 c ≈ 2a 意味着哪个方向的 k 点密度只有面内的一半？再看 2×2×1 与 3×3×2 的差别落在哪个方向上、以及这一步带来的总能变化有多大。', 6]);
   res.push([v('q4').indexOf('布里渊区') === 0, 'Q4 1×1×1 只取 Γ 一个 k 点，<b>布里渊区采样过粗</b>，无法描述周期性材料的能带结构（与平面波基组、SCF 收敛、赝势无关）', '1×1×1 意味着整个布里渊区里只取了几个 k 点？它连倒空间的周期性都无法完整覆盖——这与平面波基组是否完备、SCF 是否收敛、赝势选哪个都没有关系。', 4]);
-  var pts = 0, html = '';
-  res.forEach(function(r){
-    if (r[0]) pts += r[3];   /* 数组为 [对错, 解析, 方向提示, 分值] —— 2026-12-06 去答案化扩位后取分值须用 r[3] */
-    html += '<div class="' + (r[0] ? 'ans-ok' : 'ans-no') + '">' + (r[0] ? '✓ ' : '✗ ') + (r[0] ? r[1] : r[2]) + '</div>';
-  });
+  var pts = res.reduce(function(a, r){
+    var w = Number(r[3]);
+    return a + (r[0] && isFinite(w) ? w : 0);   /* 防御：分值必须为有限数，杜绝字符串拼接/NaN */
+  }, 0);
   STATE.qzScore = pts;
-  var ready = enableSub();
-  html += '<div style="margin-top:6px">判读得分：<span class="score" style="font-size:15px">' + pts + ' / 20</span>' +
-          '<span class="hint">（最终参数选择 20 分' + (STATE.finalScore != null ? '：已得 ' + STATE.finalScore : '：待右上「最终参数选择」提交') +
-          '；本层合计 ' + STATE.score + ' / 40）</span></div>';
-  document.getElementById('quizMsg').innerHTML = html;
+  enableSub();
+  /* 2026-12-06 老大定：实验过程中不公布判读答案、对错与得分，只确认已记录。
+     答案与解析留到「结束实验」锁定后由教师统一反馈，避免学生照答案重交刷分。 */
+  document.getElementById('quizMsg').innerHTML =
+    '<div class="ans-ok">✓ 判读已提交并记录。最终结果与解析将在实验结束后统一公布，请独立完成后续内容。</div>';
   markOK('dot4');
-  ILAB.mark('填空判读与实验结果核对', '截断能与 K 点收敛测试判读正确率赋分', 420, Math.round(pts / 20 * 100));
+  ILAB.mark('填空判读与实验结果核对', '截断能与 K 点收敛测试判读已记录', 420, Math.round(pts / 20 * 100));
 }
 
 /* ================= ⑤ 提交本层结论（第②层） ================= */
@@ -938,7 +949,6 @@ function submitResult(){
   if (!user){ msg.innerHTML = '<span class="msg-no">未登录：请从实验流程页登录后再提交。</span>'; return; }
   if ((user && user.ilab) && labLocked()){ msg.innerHTML = labGateMsg(); return; }
   if (!STATE.answered){ msg.innerHTML = '<span class="msg-no">请先完成第④步判读。</span>'; return; }
-  function eg(en, fn){ var x = REC.get('pristine', 0, en, fn); return x == null ? '—' : x.toFixed(4); }
   function eg(en, fn){ var x = REC.get('pristine', 0, en, fn); return x == null ? '—' : x.toFixed(4); }
   function qv(id){ var el = document.getElementById(id); return el ? String(el.value || '—').trim() : '—'; }
   function ser(kind, keys, labFn){
@@ -1158,7 +1168,7 @@ function updateFinalSel(){
   var ne = CONV.count('enc'), nk = CONV.count('km');
   if (!CONV.done()){
     box.innerHTML =
-      '<div class="hint" style="margin:2px 0 6px">完成全部收敛测试后开放：依据你的两条收敛曲线与数据表，选出本实验最终采用的参数（每空 10 分，共 20 分）。</div>' +
+      '<div class="hint" style="margin:2px 0 6px">完成全部收敛测试后开放：依据你的两条收敛曲线与数据表，选出本实验最终采用的参数。</div>' +
       '<div style="color:#5a6b80;font-size:12.8px">进度：截断能 <b>' + ne + ' / 5</b> 档 · K 点 <b>' + nk + ' / 6</b> 档</div>' +
       '<div style="margin-top:12px;color:#98a7b8;font-size:12.8px">① 最终截断能 ENCUT = <b>待全部计算完成</b></div>' +
       '<div style="margin-top:6px;color:#98a7b8;font-size:12.8px">② 最终 K 网格 = <b>待全部计算完成</b></div>';
@@ -1167,14 +1177,14 @@ function updateFinalSel(){
   if (STATE.finalScore != null){
     box.innerHTML =
       '<div style="font-size:12.8px;line-height:1.9">' +
-      '<div>① 最终截断能 ENCUT = <b>' + STATE.finalEnc + '</b>（10 分' + (STATE.finalOkA ? ' · ✓' : ' · ✗') + '）</div>' +
-      '<div style="margin-top:4px">② 最终 K 网格 = <b>' + STATE.finalKm + '</b>（10 分' + (STATE.finalOkB ? ' · ✓' : ' · ✗') + '）</div>' +
-      '<div style="margin-top:8px">最终选择得分：<span class="score" style="font-size:15px">' + STATE.finalScore + ' / 20</span></div>' +
-      '<div style="margin-top:6px;font-size:12px">' + (STATE.finalFb || '') + '</div></div>';
+      '<div>① 最终截断能 ENCUT = <b>' + STATE.finalEnc + '</b></div>' +
+      '<div style="margin-top:4px">② 最终 K 网格 = <b>' + STATE.finalKm + '</b></div>' +
+      '<div style="margin-top:8px"><span class="msg-ok">✓ 最终选择已提交并记录。</span> ' +
+      '<button class="go-btn" style="padding:4px 10px;font-size:12px" onclick="resetFinalSel()">修改选择</button></div></div>';
     return;
   }
   box.innerHTML =
-    '<div class="hint" style="margin:2px 0 6px">全部收敛测试已完成。依据你的收敛曲线与数据表，选出本实验最终采用的参数（每项 10 分，提交后不能修改）。</div>' +
+    '<div class="hint" style="margin:2px 0 6px">全部收敛测试已完成。依据你的收敛曲线与数据表，选出本实验最终采用的参数；提交后如需调整，可在结束实验前修改。</div>' +
     '<div style="font-size:12.8px">① 最终截断能 ENCUT = ' + chipGroup('finEnc', ['400', '450', '500', '550', '600']) + ' eV</div>' +
     '<div style="margin-top:8px;font-size:12.8px">② 最终 K 网格 = ' + chipGroup('finKm', ['1×1×1', '2×2×1', '3×3×2', '4×4×2', '5×5×3', '6×6×3']) + '</div>' +
     '<div style="margin-top:9px"><button class="go-btn" style="padding:6px 14px;font-size:12.5px" onclick="gradeFinal()">✓ 提交最终选择</button> <span id="finMsg"></span></div>';
@@ -1188,9 +1198,15 @@ function gradeFinal(){
   STATE.finalEnc = a + ' eV'; STATE.finalKm = b;
   STATE.finalOkA = okA; STATE.finalOkB = okB;
   STATE.finalScore = (okA ? 10 : 0) + (okB ? 10 : 0);
-  STATE.finalFb =
-    '<div class="' + (okA ? 'ans-ok' : 'ans-no') + '">' + (okA ? '✓' : '✗') + ' 截断能：≥ 450 eV 总能已收敛（相邻两档 |ΔE| ≤ 0.03 eV），平台生产取 <b>500 eV</b>。</div>' +
-    '<div class="' + (okB ? 'ans-ok' : 'ans-no') + '">' + (okB ? '✓' : '✗') + ' K 网格：3×3×2 起总能已收敛（与最密网格 |ΔE| &lt; 4 meV），平台生产取更充裕的 <b>5×5×3（Γ 居中）</b>。</div>';
+  STATE.finalFb = '';   // 不公布对错与解析，仅内部计分
+  enableSub();
+  updateFinalSel();
+  document.getElementById('finMsg').innerHTML = '<span class="msg-ok">✓ 最终选择已提交并记录。</span>';
+}
+/* 结束实验前允许修改最终选择；不给出任何对错反馈，避免试错刷分 */
+function resetFinalSel(){
+  if ((user && user.ilab) && labLocked()){ document.getElementById('finMsg').innerHTML = labGateMsg(); return; }
+  STATE.finalScore = null; STATE.finalFb = ''; STATE.finalOkA = false; STATE.finalOkB = false;
   enableSub();
   updateFinalSel();
 }

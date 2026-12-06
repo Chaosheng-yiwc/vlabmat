@@ -409,7 +409,8 @@ function labLockInfo(){
 function labScore(){
   var sc = {g1:0, g2:0, g3:0};
   try{ sc = JSON.parse(localStorage.getItem('ai_lab_sim3_scores') || 'null') || sc; }catch(e){}
-  return Math.min(100, (sc.g1|0) + (sc.g2|0) + (sc.g3|0));
+  function n(v){ var x = Number(v); return isFinite(x) ? x : 0; }
+  return Math.max(0, Math.min(100, Math.round(n(sc.g1) + n(sc.g2) + n(sc.g3))));
 }
 function labGate(what){
   if (!(user && user.ilab) || !labLocked()) return true;
@@ -419,13 +420,11 @@ function labGate(what){
 function finishLab(){
   if (!(user && user.ilab)) return;
   if (labLocked()){
-    var prev = labLockInfo();
-    alert('实验已结束（成绩 ' + (prev && prev.score != null ? prev.score + ' / 100' : labScore() + ' / 100') + ' 已计入实验空间），数据不可再修改。');
+    alert('实验已结束，数据不可再修改。');
     return;
   }
   var total = labScore();
-  var warn = total < 60 ? '\n\n⚠ 系统检测到部分实验环节的判读可能尚未提交，未完成部分将按当前情况计分。建议先完成②计算方法、③结果分析、④复合调控的全部判读后再结束。' : '';
-  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认实验报告已提交后再结束。' + warn)) return;
+  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认实验报告已提交，并确认②计算方法、③结果分析、④复合调控的判读均已提交后再结束。')) return;
   var btn = document.getElementById('finishLabBtn');
   if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
   ILABX.upload(total, 1, function(res){
@@ -446,11 +445,15 @@ function renderFinish(){
   btn.style.display = '';
   var tag = document.getElementById('labFinishTag');
   if (labLocked()){
-    var prev = labLockInfo();
-    btn.textContent = '✓ 已结束（' + (prev && prev.score != null ? prev.score + ' 分' : '—') + '）';
+    btn.textContent = '✓ 已结束';
     btn.style.pointerEvents = 'none';
     btn.style.opacity = '.75';
-    if (tag){ tag.style.display = ''; tag.textContent = '🔒 已结束 · ' + (prev && prev.score != null ? prev.score + '/100' : ''); }
+    if (tag){ tag.style.display = ''; tag.textContent = '🔒 已结束'; }
+  } else {
+    btn.textContent = '🏁 结束实验';
+    btn.style.pointerEvents = '';
+    btn.style.opacity = '';
+    if (tag){ tag.style.display = 'none'; tag.textContent = ''; }
   }
 }
 /* 教师重置同步（2026-12-06）：加载时向服务器查询「结束实验」状态并双向对齐——

@@ -503,13 +503,25 @@ var STATE = {
    REC：历次真实计算登记（键 sys|strain|encut|func → Eg），供收敛记录表与探索广度自动评分。 */
 var SCORES = (function(){
   var KEY = 'ai_lab_sim3_scores';
+  function maxOf(k){ return k === 'g1' ? 40 : 30; }
+  function clamp(k, val){
+    var n = Number(val);
+    if (!isFinite(n)) n = 0;
+    return Math.max(0, Math.min(maxOf(k), Math.round(n)));
+  }
   var s = {g1: 0, g2: 0, g3: 0};
-  try{ var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object'){ s.g1 = v.g1|0; s.g2 = v.g2|0; s.g3 = v.g3|0; } }catch(e){}
+  try{
+    var v = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (v && typeof v === 'object'){
+      s.g1 = clamp('g1', v.g1); s.g2 = clamp('g2', v.g2); s.g3 = clamp('g3', v.g3);
+    }
+  }catch(e){}
   function set(k, val){
-    s[k] = Math.max(0, Math.min(k === 'g1' ? 40 : 30, Math.round(val)));
+    if (k !== 'g1' && k !== 'g2' && k !== 'g3') return;
+    s[k] = clamp(k, val);
     try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
   }
-  function total(){ return Math.min(100, (s.g1|0) + (s.g2|0) + (s.g3|0)); }
+  function total(){ return Math.max(0, Math.min(100, s.g1 + s.g2 + s.g3)); }
   return {s: s, set: set, total: total};
 })();
 /* 「结束实验」锁定（2026-12-06）：锁标记由 experiment.html 写入，全站页面共用门控 */
@@ -707,12 +719,9 @@ function renderFnTbl(){
   var p = o.PBE, h = o.HSE06;
   var both = p && p.eg != null && !isNaN(p.eg) && h && h.eg != null && !isNaN(h.eg);
   if (!both) return;
-  var dp = (p.eg - 2.70) / 2.70 * 100, dh = (h.eg - 2.70) / 2.70 * 100;
-  var ratio = (h.sec && p.sec) ? (h.sec / p.sec) : 5;
   v.innerHTML =
-    '答案就在你算出的表里：<b>HSE06 计算值（' + h.eg.toFixed(2) + ' eV）明显更接近实验带隙（≈ 2.7 eV，偏差仅 ' + fmtPct(dh) + '）</b>，' +
-    '而 PBE 因半局域交换关联的<b>自相互作用误差</b>把带隙低估了（' + fmtPct(dp) + '）——定性看"是不是半导体、带边在哪"PBE 够用，定量谈带隙就必须上杂化泛函。' +
-    '但精度是有代价的：HSE06 要对每个 k 点做精确交换对角化（Fock 矩阵），<b>你本次 HSE06 的耗时约为 PBE 的 ' + ratio.toFixed(1) + ' 倍</b>。';
+    '请对照上表自行比较：哪种泛函的带隙更接近实验值？哪种计算耗时更低？' +
+    '结合自相互作用误差、精确交换的计算成本，以及本次实测耗时，判断定性分析与定量分析分别应选择哪种泛函。';
 }
 renderFnTbl();   // 恢复历史计算结果（localStorage）
 
@@ -987,8 +996,8 @@ function buildQuiz(){
   if (pOK && hOK){
     b1.innerHTML =
       '<div style="background:#eef4fb;border:1.5px solid #cfe0f2;border-radius:9px;padding:9px 13px;margin-bottom:10px;font-size:13.5px;line-height:1.9;color:#1c2a3a">' +
-      '<b style="color:#0e3a6d">🎯 第③层目标检验：你会读计算结果吗？</b>（本层 30 分 · 三层合计 100 分）' +
-      '第一点泛函对比 14 分（对照上方你自己的对比表作答）＋ 第二点带边与 pH 分析 16 分（数值以你<b>本次提交计算</b>的结果为准，容差 0.10 eV——结果页日志与对比表均给出了精确到 0.01 eV 的数值）。</div>' +
+      '<b style="color:#0e3a6d">🎯 第③层目标检验：你会读计算结果吗？</b>' +
+      '第一点泛函对比（对照上方你自己的对比表独立作答）＋ 第二点带边与 pH 分析（数值以你<b>本次提交计算</b>的结果为准；结果页日志与对比表均给出了精确到 0.01 eV 的数值）。</div>' +
       '<label>Q1. 你的 PBE 计算带隙 E<sub>g</sub> = <input ' + qInp('q1') + '> eV（对照对比表第 2 行）</label>' +
       '<label>Q2. 你的 HSE06 计算带隙 E<sub>g</sub> = <input ' + qInp('q2') + '> eV（对照对比表第 3 行）</label>' +
       '<label>Q3. 两种泛函中，计算速度快、适合做<b>定性分析</b>（如判断掺杂后带隙如何变化）的是<select ' + qSel('q3') + '><option value="">请选择</option><option>PBE</option><option>HSE06</option></select></label>' +
@@ -997,7 +1006,7 @@ function buildQuiz(){
     b1.innerHTML = '<div class="hint">请先到第③步分别用 PBE 与 HSE06 各提交一次计算（本征 ε=0），上方对比表填好后此处开放填空。</div>';
   }
   b2.innerHTML =
-    '<div style="font-size:15px;font-weight:700;color:#0e3a6d;margin:2px 0 6px">🧭 带边判读与 pH 影响（16 分）</div>' +
+    '<div style="font-size:15px;font-weight:700;color:#0e3a6d;margin:2px 0 6px">🧭 带边判读与 pH 影响</div>' +
     '<div class="hint">❓ 设问：调节上方 pH 观察带边位置图——水的氧化还原电位线与 g-C<sub>3</sub>N<sub>4</sub> 的带边能级，谁在随 pH 移动？</div>' +
     '<label>Q5. 导带底（CBM）电子能量 = <input ' + qInp('q5') + '> eV（带边图上方；须高于 H<sup>+</sup>/H<sub>2</sub> 的 −4.44 eV 方可还原水产氢）</label>' +
     '<label>Q6. 价带顶（VBM）电子能量 = <input ' + qInp('q6') + '> eV（带边图下方；须低于 OH<sup>−</sup>/O<sub>2</sub> 的 −5.67 eV 方可氧化水产氧）</label>' +
@@ -1023,7 +1032,7 @@ function gradeQuiz(){
     msg.innerHTML = '<span class="msg-no">请填完所有空再提交。</span>'; return;
   }
   STATE.answered = true;
-  /* 反馈去答案化（2026-12-06，教学提示词铁律）：答对给完整解析，答错只给思考方向、不直接给数值/选项 */
+  /* 判读结果仅用于内部计分；学生端不展示答案、对错或得分。 */
   var res = [
     [Math.abs(v.q1 - fr.PBE.eg) <= EG_TOL, 'Q1 PBE 带隙：正确 ' + fr.PBE.eg.toFixed(2) + ' eV（你的 PBE 计算；半局域泛函因自相互作用误差低估带隙）', 'Q1 对照你自己的泛函对比表第 2 行（PBE 一列）抄数即可，注意保留两位小数、单位 eV。', 4],
     [Math.abs(v.q2 - fr.HSE06.eg) <= EG_TOL, 'Q2 HSE06 带隙：正确 ' + fr.HSE06.eg.toFixed(2) + ' eV（你的 HSE06 计算；含 25% 精确交换）', 'Q2 对照对比表第 3 行（HSE06 一列）抄数，同样保留两位小数。', 4],
@@ -1034,19 +1043,18 @@ function gradeQuiz(){
     [Math.abs(v.q7 - 0.059) <= 0.005, 'Q7 能斯特方程：0.059 V/pH——水氧化还原电位线随 pH 线性下移', 'Q7 能斯特方程：25 ℃ 下氢电极电位随 pH 每变化 1 个单位移动约 59 mV（自己换算成 V）。', 4],
     [v.q8 === '不移动', 'Q8 带边位置（vs NHE）不随 pH 移动（真空能级参考的电子能量固定）——移动的是水的氧化还原电位线，改变的是全解水判据', 'Q8 调节 pH 仔细观察带边图：是材料的带边在动，还是水的两条氧化还原电位线在动？（带边以真空能级为参考，电子能量固定）', 4]
   ];
-  var pts = 0, html = '';
-  res.forEach(function(r){
-    if (r[0]) pts += r[3];   /* 数组为 [对错, 解析, 方向提示, 分值] —— 2026-12-06 去答案化扩位后取分值须用 r[3] */
-    html += '<div class="' + (r[0] ? 'ans-ok' : 'ans-no') + '">' + (r[0] ? '✓ ' : '✗ ') + (r[0] ? r[1] : r[2]) + '</div>';
-  });
-  STATE.score = pts;                    // 本层得分（满分 30）
+  var pts = res.reduce(function(a, r){
+    var w = Number(r[3]);
+    return a + (r[0] && isFinite(w) ? w : 0);   /* 防御：分值必须为有限数，杜绝字符串拼接/NaN */
+  }, 0);
+  STATE.score = pts;                    // 本层得分（满分 30，仅内部记录）
   SCORES.set('g2', pts);
-  html += '<div style="margin-top:6px">第③层判读得分：<span class="score" style="font-size:16px">' + pts + ' / 30</span>' +
-          '<span class="hint">（三层累计 ' + SCORES.total() + ' / 100）</span></div>';
-  document.getElementById('quizMsg').innerHTML = html;
+  /* 2026-12-06 老大定：不公布判读答案、对错与得分，只确认已记录 */
+  document.getElementById('quizMsg').innerHTML =
+    '<div class="ans-ok">✓ 判读已提交并记录。最终结果与解析将在实验结束后统一公布，请独立完成后续内容。</div>';
   markOK('dot4');
   document.getElementById('subBtn').disabled = false;
-  ILAB.mark('填空判读与实验结果核对', '带边/带隙判读与光催化三要素对照分析正确率赋分', 420, Math.round(pts / 30 * 100));
+  ILAB.mark('填空判读与实验结果核对', '带边/带隙判读已记录', 420, Math.round(pts / 30 * 100));
 }
 
 /* ================= ⑤ 提交本层结论（第③层） ================= */
