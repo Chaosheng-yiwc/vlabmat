@@ -174,8 +174,9 @@
   <div class="panel" id="aiPanel">
     <h3>③ 与智能体"小碳老师"讨论计算结果<span style="font-size:12px;color:#7a8798;font-weight:normal">· 由学校网络中心大模型平台（DeepSeek）驱动 · 自动留痕</span></h3>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <button class="go-btn" onclick="aiOpen()">💬 打开小碳老师（右侧悬窗）</button>
-      <span class="hint" style="margin:0">对话已改为独立浮窗：点右上角「🤖 小碳老师」标签或此按钮随时展开，边聊边往下写报告，不再挤占本页版面。收起后对话记录仍在。</span>
+      <button class="go-btn" id="finishLabBtn" onclick="finishLab()" style="display:none;background:#c9a227;color:#1c2a3a;font-weight:700">🏁 结束实验</button>
+      <span id="labFinishTag" style="display:none;color:#a8842c;font-weight:700"></span>
+      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。请先确认上方 ① 的实验报告与答辩反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
     </div>
     <div class="hint">与 AI 助教"小碳老师"（自建 DeepSeek，需登录实验账号）讨论计算结果的物理含义，建议围绕：① 计算得到的带隙值与可见光吸收范围（λg = 1240/Eg）的关系；② 带边位置（VBM/CBM）相对水的氧化还原电势（0 / −4.44 eV vs 真空）是否满足全解水；③ 双轴应变、O-掺杂、C-空位各自如何调控能带结构及其物理机理；④ ENCUT 与 K 网格收敛性测试结论。讨论完成后，请让助教按"研究背景 → 计算方法 → 结果与讨论 → 结论与展望"框架引导你梳理《材料筛选评估报告》思路，独立撰写并人工核验数据后到 ① 提交。对话记录全程留痕、教师端可查。</div>
   </div>
@@ -391,6 +392,78 @@ function aiToggle(){
 document.addEventListener('keydown', function(e){
   if(e.key === 'Escape' || e.key === 'Esc') aiClose();
 });
+
+/* ---------- 「结束实验」唯一回传口（2026-12-06 老大定，自 experiment.html 移植） ----------
+   点击后结束计时并一次性回传成绩至实验空间；写锁 ilab_final_lock_<sid> 后全站锁定。
+   报告页对所有登录用户显示该按钮：实验空间入口（user.ilab）可直接回传；
+   非实验空间入口登录的账号点击时给出说明（无回传通道，校内成绩不受影响）。 */
+var FINISH_KEY = 'ilab_final_lock_' + (user ? user.sid : 'anon');
+function labLocked(){ try{ return !!localStorage.getItem(FINISH_KEY); }catch(e){ return false; } }
+function labLockInfo(){ try{ return JSON.parse(localStorage.getItem(FINISH_KEY) || 'null'); }catch(e){ return null; } }
+function labScore(){
+  var sc = {g1: 0, g2: 0, g3: 0};
+  try{ sc = JSON.parse(localStorage.getItem('ai_lab_sim3_scores') || 'null') || sc; }catch(e){}
+  return Math.min(100, (sc.g1|0) + (sc.g2|0) + (sc.g3|0));
+}
+function ilabUpload(score, cb){
+  var KEY = 'ilab_track_' + (user.sid || 'anon'), trk = {start: Date.now(), steps: []};
+  try{
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if(saved && saved.steps && typeof saved.start === 'number') trk = saved;
+  }catch(e){}
+  var steps = trk.steps.slice().sort(function(a, b){ return a.startTime - b.startTime; });
+  for (var i = 0; i < steps.length; i++){
+    var s = steps[i];
+    if (s.endTime < s.startTime) s.endTime = s.startTime;
+    s.timeUsed = Math.max(1, Math.round((s.endTime - s.startTime) / 1000));
+  }
+  fetch('/api/ilab/upload', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({score: Math.max(0, Math.min(100, Math.round(score || 0))), status: 1,
+      startTime: trk.start, endTime: Date.now(), steps: steps, token: user.token})})
+    .then(function(r){ return r.json(); }).then(function(res){ cb(res); })
+    .catch(function(){ cb({ok:false, msg:'服务器连接失败'}); });
+}
+function finishLab(){
+  if(!(user && user.token)) return;
+  if(!(user && user.ilab)){
+    alert('当前登录未通过实验空间（ilab-x）入口进入，没有成绩回传通道。\n校内成绩仍会正常记录；如需同步实验空间成绩，请从实验空间重新进入实验后再点此按钮。');
+    return;
+  }
+  if (labLocked()){
+    var prev = labLockInfo();
+    alert('实验已结束（成绩 ' + (prev && prev.score != null ? prev.score + ' / 100' : labScore() + ' / 100') + ' 已计入实验空间），数据不可再修改。');
+    return;
+  }
+  var total = labScore();
+  var warn = total < 60 ? '\n\n⚠ 注意：当前三层仿真合计仅 ' + total + ' / 100——②③④层判读可能尚未全部提交，未提交部分将按当前得分计！' : '';
+  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩（当前合计 ' + total + ' / 100），无法再修改或重新提交。\n请确认上方实验报告与答辩反思均已提交后再结束。' + warn)) return;
+  var btn = document.getElementById('finishLabBtn');
+  if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
+  ilabUpload(total, function(res){
+    if (res && res.ok){
+      try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: total, ts: Date.now()})); }catch(e){}
+      alert('实验结束，请关闭实验页面。');
+      renderFinish();
+    } else {
+      if (btn){ btn.textContent = '🏁 结束实验'; btn.style.pointerEvents = ''; }
+      alert('结束失败：' + ((res && res.msg) || '未知原因') + '\n请稍后重试或联系教师。');
+    }
+  });
+}
+function renderFinish(){
+  var btn = document.getElementById('finishLabBtn');
+  if (!btn) return;
+  btn.style.display = '';
+  var tag = document.getElementById('labFinishTag');
+  if (labLocked()){
+    var prev = labLockInfo();
+    btn.textContent = '✓ 已结束（' + (prev && prev.score != null ? prev.score + ' 分' : '—') + '）';
+    btn.style.pointerEvents = 'none';
+    btn.style.opacity = '.75';
+    if (tag){ tag.style.display = ''; tag.textContent = '🔒 已结束 · ' + (prev && prev.score != null ? prev.score + '/100' : ''); }
+  }
+}
+renderFinish();
 
 /* ---------- 侧栏宽度拖拽（2026-12-02）：左缘手柄左右拖动，宽度记忆 ---------- */
 (function(){
