@@ -424,7 +424,8 @@ function finishLab(){
     return;
   }
   var total = labScore();
-  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认实验报告已提交后再结束。')) return;
+  var warn = total < 60 ? '\n\n⚠ 系统检测到部分实验环节的判读可能尚未提交，未完成部分将按当前情况计分。建议先完成②计算方法、③结果分析、④复合调控的全部判读后再结束。' : '';
+  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认实验报告已提交后再结束。' + warn)) return;
   var btn = document.getElementById('finishLabBtn');
   if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
   ILABX.upload(total, 1, function(res){
@@ -452,6 +453,20 @@ function renderFinish(){
     if (tag){ tag.style.display = ''; tag.textContent = '🔒 已结束 · ' + (prev && prev.score != null ? prev.score + '/100' : ''); }
   }
 }
+/* 教师重置同步（2026-12-06）：加载时向服务器查询「结束实验」状态并双向对齐——
+   教师已重置→自动清除本地锁；本设备无锁而服务器有→补锁（跨设备一致） */
+(function(){
+  if (!(user && user.ilab && user.token)) return;
+  fetch('/api/ilab/final', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({token: user.token})})
+    .then(function(r){ return r.json(); }).then(function(res){
+      if (!res || !res.ok) return;
+      var has = labLocked();
+      if (res.locked && !has){ try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: res.score, ts: res.ts || Date.now()})); }catch(e){} }
+      else if (!res.locked && has){ try{ localStorage.removeItem(FINISH_KEY); }catch(e){} }
+      renderFinish();
+    }).catch(function(){});
+})();
 
 
 /* ---------- 研究资料调研 6 步（原阶段一，第一步拆为任务认领 + 预习测评） ---------- */

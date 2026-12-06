@@ -517,6 +517,21 @@ function labLocked(){
   try{ return !!localStorage.getItem('ilab_final_lock_' + (user ? user.sid : 'anon')); }catch(e){ return false; }
 }
 function labGateMsg(){ return '<span class="msg-no">🔒 实验已结束（成绩已计入），判读不可再修改。如需重做请联系教师重置。</span>'; }
+/* 教师重置同步（2026-12-06）：加载时向服务器查询「结束实验」状态并双向对齐——
+   教师已重置→自动清除本地锁；本设备无锁而服务器有→补锁（跨设备一致） */
+(function(){
+  if (!(user && user.ilab && user.token)) return;
+  var KEY = 'ilab_final_lock_' + user.sid;
+  fetch('/api/ilab/final', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({token: user.token})})
+    .then(function(r){ return r.json(); }).then(function(res){
+      if (!res || !res.ok) return;
+      var has = false;
+      try{ has = !!localStorage.getItem(KEY); }catch(e){}
+      if (res.locked && !has){ try{ localStorage.setItem(KEY, JSON.stringify({score: res.score, ts: res.ts || Date.now()})); }catch(e){} }
+      else if (!res.locked && has){ try{ localStorage.removeItem(KEY); }catch(e){} }
+    }).catch(function(){});
+})();
 var REC = (function(){
   var KEY = 'ai_lab_sim_records';
   var m = {};
@@ -1021,7 +1036,7 @@ function gradeQuiz(){
   ];
   var pts = 0, html = '';
   res.forEach(function(r){
-    if (r[0]) pts += r[2];
+    if (r[0]) pts += r[3];   /* 数组为 [对错, 解析, 方向提示, 分值] —— 2026-12-06 去答案化扩位后取分值须用 r[3] */
     html += '<div class="' + (r[0] ? 'ans-ok' : 'ans-no') + '">' + (r[0] ? '✓ ' : '✗ ') + (r[0] ? r[1] : r[2]) + '</div>';
   });
   STATE.score = pts;                    // 本层得分（满分 30）

@@ -498,6 +498,21 @@ var SCORES = (function(){
 function labLocked(){
   try{ return !!localStorage.getItem('ilab_final_lock_' + (user ? user.sid : 'anon')); }catch(e){ return false; }
 }
+/* 教师重置同步（2026-12-06）：加载时向服务器查询「结束实验」状态并双向对齐——
+   教师已重置→自动清除本地锁；本设备无锁而服务器有→补锁（跨设备一致） */
+(function(){
+  if (!(user && user.ilab && user.token)) return;
+  var KEY = 'ilab_final_lock_' + user.sid;
+  fetch('/api/ilab/final', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({token: user.token})})
+    .then(function(r){ return r.json(); }).then(function(res){
+      if (!res || !res.ok) return;
+      var has = false;
+      try{ has = !!localStorage.getItem(KEY); }catch(e){}
+      if (res.locked && !has){ try{ localStorage.setItem(KEY, JSON.stringify({score: res.score, ts: res.ts || Date.now()})); }catch(e){} }
+      else if (!res.locked && has){ try{ localStorage.removeItem(KEY); }catch(e){} }
+    }).catch(function(){});
+})();
 var REC = (function(){
   var KEY = 'ai_lab_sim_records';
   var m = {};

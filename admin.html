@@ -367,6 +367,10 @@ function renderGrades(){
     '<input id="ilabSecret" class="scorein" style="width:320px" placeholder="SECRET（留空则不修改）">' +
     '<input id="ilabTitle" class="scorein" style="width:300px" placeholder="回传实验名称（默认为项目全名）">' +
     '<button class="btn" onclick="saveIlabCfg()">保存配置</button><span id="ilabMsg" class="hint"></span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
+    '<input id="ilabResetSid" class="scorein" style="width:220px" placeholder="重置「结束实验」：输入学生号（如 8109693）">' +
+    '<button class="btn" onclick="resetIlabFinal()">🔓 重置结束状态</button><span id="ilabResetMsg" class="hint"></span>' +
+    '<span class="hint">重置后学生刷新实验页面即可继续作答，完成后重新点「结束实验」回传新成绩。</span></div>' +
     '<div id="ilabLogs" class="hint" style="margin-top:6px"></div></div>' +
     '<div id="gradeBox"><div class="empty">加载中…</div></div></div>';
   loadLlmCfg();
@@ -422,6 +426,16 @@ function saveIlabCfg(){
     function(res){
       document.getElementById('ilabMsg').textContent = res.msg || (res.ok ? '已保存' : '保存失败');
       if(res.ok) loadIlabCfg();
+    });
+}
+function resetIlabFinal(){
+  var sid = document.getElementById('ilabResetSid').value.trim();
+  if(!sid) return;
+  if(!confirm('确认重置 ' + sid + ' 的「结束实验」状态？\n重置后该生可继续作答并重新回传成绩。')) return;
+  api('/api/admin/ilab_final', {token: TOKEN, op: 'reset', sid: sid},
+    function(res){
+      document.getElementById('ilabResetMsg').textContent = res.msg || (res.ok ? '已重置' : '重置失败');
+      document.getElementById('ilabResetSid').value = '';
     });
 }
 function loadGrades(){
