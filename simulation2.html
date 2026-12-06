@@ -885,8 +885,51 @@ function fmtDur(s){
   var h = Math.floor(s / 3600), mi = Math.round((s % 3600) / 60);
   return h > 0 ? (h + ' h ' + mi + ' min') : (mi + ' min');
 }
+/* 选择题选项按「页面 + 学生会话 + 题号」稳定打乱：不同学生顺序不同，刷新/重绘不跳变。 */
+function quizSeed(str){
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function shuffledQuizValues(page, id, values){
+  var seed = quizSeed(page + '|' + ((user && user.sid) || 'anon') + '|' + id);
+  function rnd(){
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  var arr = values.slice();
+  for (var i = arr.length - 1; i > 0; i--){
+    var j = Math.floor(rnd() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function quizSelect(page, id, values, css){
+  var opts = shuffledQuizValues(page, id, values).map(function(v){
+    return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+  }).join('');
+  var attrs = String(css || '');
+  if (attrs.indexOf('id=') < 0) attrs = 'id="' + id + '" ' + attrs;
+  return '<select ' + attrs + '><option value="">请选择</option>' + opts + '</select>';
+}
+function captureQuizValues(ids){
+  var out = {};
+  ids.forEach(function(id){ var el = document.getElementById(id); if (el) out[id] = el.value; });
+  return out;
+}
+function restoreQuizValues(saved){
+  Object.keys(saved).forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.value = saved[id];
+  });
+}
+
 function buildQuiz(){
   var box = document.getElementById('quizBox');
+  var prevValues = captureQuizValues(['q1', 'q2', 'q3', 'q4']);
   /* 门控：全部收敛计算完成前不呈现判读题（引导先去逐档提交计算） */
   if (!CONV.done()){
     box.innerHTML =
@@ -902,17 +945,18 @@ function buildQuiz(){
     '<b style="color:#0e3a6d">🎯 第②层判读</b>：依据你自己测得的收敛曲线（右上两图）与数据表（下方汇总）独立作答。全部参数档位算完后，右上「最终参数选择」开放。</div>' +
     '<span style="font-size:12.5px;color:#0e3a6d;font-weight:700;display:block;margin:2px 0 2px">测试一 · 截断能（总能收敛 + 耗时）</span>' +
     '<label>Q1. 你的总能曲线并不单调：400→500 逐步回升，550→600 又突然跳低。造成这种非单调行为的主要原因是' +
-    '<select id="q1" ' + selW + '><option value="">请选择</option><option>FFT 网格随截断能跳档（基组振荡）</option><option>SCF 自洽未收敛</option><option>K 点采样随截断能变化</option><option>赝势文件不一致</option></select>' +
+    quizSelect('sim2', 'q1', ['FFT 网格随截断能跳档（基组振荡）', 'SCF 自洽未收敛', 'K 点采样随截断能变化', '赝势文件不一致'], selW) +
     '。</label>' +
     '<label style="margin-top:8px">Q2. 随截断能增大，集群实测耗时' +
-    '<select id="q2" ' + selW + '><option value="">请选择</option><option>近似线性增大</option><option>基本不变</option><option>近似线性减小</option></select>。</label>' +
+    quizSelect('sim2', 'q2', ['近似线性增大', '基本不变', '近似线性减小'], selW) + '。</label>' +
     '<span style="font-size:12.5px;color:#0e3a6d;font-weight:700;display:block;margin:10px 0 2px">测试二 · K 点密度（总能收敛 + 耗时）</span>' +
     '<label>Q3. K 测试用比例网格（c ≈ 2a，倒空间 z 向密度约为 xy 一半）：2×2×1 偏差高达 0.21 eV、3×3×2 起即收敛，说明总能对哪个方向的 k 采样最敏感？' +
-    '<select id="q3" ' + selW + '><option value="">请选择</option><option>c 方向（面外层间）</option><option>a、b 方向（面内）</option><option>三个方向同等敏感</option><option>与 k 采样无关</option></select>' +
+    quizSelect('sim2', 'q3', ['c 方向（面外层间）', 'a、b 方向（面内）', '三个方向同等敏感', '与 k 采样无关'], selW) +
     '。</label>' +
     '<label style="margin-top:8px">Q4. 1×1×1 网格的总能与其他网格差别巨大、完全不可用，其原因是' +
-    '<select id="q4" ' + selW + '><option value="">请选择</option><option>布里渊区采样过粗，k 点过少</option><option>平面波基组不完备</option><option>SCF 自洽未收敛</option><option>赝势选择不当</option></select>。</label>' +
+    quizSelect('sim2', 'q4', ['布里渊区采样过粗，k 点过少', '平面波基组不完备', 'SCF 自洽未收敛', '赝势选择不当'], selW) + '。</label>' +
     '<div style="margin-top:9px"><button class="go-btn" onclick="gradeQuiz()">✓ 提交判读</button> <span id="quizMsg"></span></div>';
+  restoreQuizValues(prevValues);
   STATE.answered = false;
 }
 function gradeQuiz(){

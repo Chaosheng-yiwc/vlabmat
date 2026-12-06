@@ -987,9 +987,51 @@ function qInp(id){
 function qSel(id){
   return 'id="' + id + '" class="sel" style="display:inline-block;width:110px;padding:4px 8px;margin:0 4px"';
 }
+/* 选择题选项按「页面 + 学生会话 + 题号」稳定打乱：不同学生顺序不同，刷新/重绘不跳变。 */
+function quizSeed(str){
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function shuffledQuizValues(page, id, values){
+  var seed = quizSeed(page + '|' + ((user && user.sid) || 'anon') + '|' + id);
+  function rnd(){
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  var arr = values.slice();
+  for (var i = arr.length - 1; i > 0; i--){
+    var j = Math.floor(rnd() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function quizSelect(page, id, values, css){
+  var opts = shuffledQuizValues(page, id, values).map(function(v){
+    return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+  }).join('');
+  var attrs = String(css || '');
+  if (attrs.indexOf('id=') < 0) attrs = 'id="' + id + '" ' + attrs;
+  return '<select ' + attrs + '><option value="">请选择</option>' + opts + '</select>';
+}
+function captureQuizValues(ids){
+  var out = {};
+  ids.forEach(function(id){ var el = document.getElementById(id); if (el) out[id] = el.value; });
+  return out;
+}
+function restoreQuizValues(saved){
+  Object.keys(saved).forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.value = saved[id];
+  });
+}
 function buildQuiz(){
   var b1 = document.getElementById('quizBox1');
   var b2 = document.getElementById('quizBox2');
+  var prevValues = captureQuizValues(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8']);
   var fr = loadFnRes();
   var pOK = fr.PBE && fr.PBE.eg != null && !isNaN(fr.PBE.eg);
   var hOK = fr.HSE06 && fr.HSE06.eg != null && !isNaN(fr.HSE06.eg);
@@ -1000,8 +1042,8 @@ function buildQuiz(){
       '第一点泛函对比（对照上方你自己的对比表独立作答）＋ 第二点带边与 pH 分析（数值以你<b>本次提交计算</b>的结果为准；结果页日志与对比表均给出了精确到 0.01 eV 的数值）。</div>' +
       '<label>Q1. 你的 PBE 计算带隙 E<sub>g</sub> = <input ' + qInp('q1') + '> eV（对照对比表第 2 行）</label>' +
       '<label>Q2. 你的 HSE06 计算带隙 E<sub>g</sub> = <input ' + qInp('q2') + '> eV（对照对比表第 3 行）</label>' +
-      '<label>Q3. 两种泛函中，计算速度快、适合做<b>定性分析</b>（如判断掺杂后带隙如何变化）的是<select ' + qSel('q3') + '><option value="">请选择</option><option>PBE</option><option>HSE06</option></select></label>' +
-      '<label>Q4. 能<b>准确计算</b> g-C<sub>3</sub>N<sub>4</sub> 带隙、可与实验值（≈ 2.7 eV）直接对比、适合<b>定量分析</b>的是<select ' + qSel('q4') + '><option value="">请选择</option><option>PBE</option><option>HSE06</option></select></label>';
+      '<label>Q3. 两种泛函中，计算速度快、适合做<b>定性分析</b>（如判断掺杂后带隙如何变化）的是' + quizSelect('sim3', 'q3', ['PBE', 'HSE06'], qSel('q3')) + '</label>' +
+      '<label>Q4. 能<b>准确计算</b> g-C<sub>3</sub>N<sub>4</sub> 带隙、可与实验值（≈ 2.7 eV）直接对比、适合<b>定量分析</b>的是' + quizSelect('sim3', 'q4', ['PBE', 'HSE06'], qSel('q4')) + '</label>';
   } else {
     b1.innerHTML = '<div class="hint">请先到第③步分别用 PBE 与 HSE06 各提交一次计算（本征 ε=0），上方对比表填好后此处开放填空。</div>';
   }
@@ -1011,8 +1053,9 @@ function buildQuiz(){
     '<label>Q5. 导带底（CBM）电子能量 = <input ' + qInp('q5') + '> eV（带边图上方；须高于 H<sup>+</sup>/H<sub>2</sub> 的 −4.44 eV 方可还原水产氢）</label>' +
     '<label>Q6. 价带顶（VBM）电子能量 = <input ' + qInp('q6') + '> eV（带边图下方；须低于 OH<sup>−</sup>/O<sub>2</sub> 的 −5.67 eV 方可氧化水产氧）</label>' +
     '<label>Q7. pH 每升高 1，水的氧化还原电位线（O<sub>2</sub>/H<sub>2</sub>O 与 H<sup>+</sup>/H<sub>2</sub>）整体移动 <input ' + qInp('q7') + '> V（能斯特方程）</label>' +
-    '<label>Q8. 随 pH 增大，g-C<sub>3</sub>N<sub>4</sub> 的带边位置（vs NHE）<select ' + qSel('q8') + '><option value="">请选择</option><option>不移动</option><option>同步下移</option><option>同步上移</option></select>（调节 pH 观察带边图可验证）</label>' +
+    '<label>Q8. 随 pH 增大，g-C<sub>3</sub>N<sub>4</sub> 的带边位置（vs NHE）' + quizSelect('sim3', 'q8', ['不移动', '同步下移', '同步上移'], qSel('q8')) + '（调节 pH 观察带边图可验证）</label>' +
     '<div style="margin-top:9px"><button class="go-btn" onclick="gradeQuiz()">✓ 提交判读</button> <span id="quizMsg"></span></div>';
+  restoreQuizValues(prevValues);
   STATE.answered = false;
 }
 function gradeQuiz(){
