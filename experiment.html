@@ -239,6 +239,8 @@
     <span>学生：<b id="stuName">—</b></span>
     <span>用时 <b id="timer">00:00</b></span>
     <span>进度 <b id="prog">0 / 6</b></span>
+    <span id="labFinishTag" style="display:none;color:#ffd97a;font-weight:700"></span>
+    <a class="quit" id="finishLabBtn" onclick="finishLab()" style="display:none;cursor:pointer;background:#c9a227;color:#1c2a3a;border-radius:14px;padding:2px 14px;font-weight:700">🏁 结束实验</a>
     <a class="quit jump" href="simulation1.html">🔬 3D 仿真实验台</a>
     <a class="quit jump2" href="report.html">📄 报告提交页</a>
     <a class="quit jump" href="kb.html" target="_blank" rel="noopener">📚 拓展阅读</a>
@@ -369,8 +371,88 @@ var ILABX = (function(){
           evaluation: '已完成', scoringModel: String(model || '按完成情况赋分').slice(0, 200), remarks: '' };
     t.steps.push(s); save(); return s;
   }
-  return { mark: mark };
+  /* ---------- 最终回传（2026-12-06「结束实验」按钮专用） ----------
+     回传统一收口到本页的「🏁 结束实验」按钮：进入实验空间开始计时（token 签发时刻），
+     点击按钮结束计时并一次性回传全部数据；结束前各层数据均可修改，结束后全站锁定。 */
+  function payload(score, status){
+    var steps = t.steps.slice().sort(function(a, b){ return a.startTime - b.startTime; });
+    for (var i = 0; i < steps.length; i++){
+      var s = steps[i];
+      if (s.endTime < s.startTime) s.endTime = s.startTime;
+      s.timeUsed = Math.max(1, Math.round((s.endTime - s.startTime) / 1000));
+    }
+    return { score: Math.max(0, Math.min(100, Math.round(score||0))), status: status||1,
+             startTime: t.start, endTime: Date.now(), steps: steps };
+  }
+  function upload(score, status, cb){
+    if(!(user && user.ilab && user.token)){ if(cb) cb({ok:false,msg:'非实验空间入口'}); return; }
+    var p = payload(score, status);
+    p.token = user.token;
+    fetch('/api/ilab/upload', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(p)})
+      .then(function(r){ return r.json(); }).then(function(res){ if(cb) cb(res); })
+      .catch(function(){ if(cb) cb({ok:false,msg:'服务器连接失败'}); });
+  }
+  return { mark: mark, upload: upload };
 })();
+
+/* ---------- 实验锁定与「结束实验」（2026-12-06 老大定） ----------
+   进入实验系统即开始计时；点击「🏁 结束实验」结束计时并作为提交全部实验数据的唯一入口：
+   结束前所有数据可返回修改，结束后全部计入成绩、不可再修改（localStorage 锁，全站页面门控）。 */
+var FINISH_KEY = 'ilab_final_lock_' + (user ? user.sid : 'anon');
+function labLocked(){
+  try{ return !!localStorage.getItem(FINISH_KEY); }catch(e){ return false; }
+}
+function labLockInfo(){
+  try{ return JSON.parse(localStorage.getItem(FINISH_KEY) || 'null'); }catch(e){ return null; }
+}
+function labScore(){
+  var sc = {g1:0, g2:0, g3:0};
+  try{ sc = JSON.parse(localStorage.getItem('ai_lab_sim3_scores') || 'null') || sc; }catch(e){}
+  return Math.min(100, (sc.g1|0) + (sc.g2|0) + (sc.g3|0));
+}
+function labGate(what){
+  if (!(user && user.ilab) || !labLocked()) return true;
+  setSubMsg('🔒 实验已结束（成绩已计入' + (what ? '，' + what : '') + '），数据不可再修改。如需重做请联系教师重置。', false);
+  return false;
+}
+function finishLab(){
+  if (!(user && user.ilab)) return;
+  if (labLocked()){
+    var prev = labLockInfo();
+    alert('实验已结束（成绩 ' + (prev && prev.score != null ? prev.score + ' / 100' : labScore() + ' / 100') + ' 已计入实验空间），数据不可再修改。');
+    return;
+  }
+  var total = labScore();
+  var warn = total < 60 ? '\n\n⚠ 注意：当前三层合计仅 ' + total + ' / 100——第②③④层判读可能尚未全部提交，未提交部分将按当前得分计！' : '';
+  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩（当前合计 ' + total + ' / 100），无法再修改或重新提交。\n请确认实验报告已提交后再结束。' + warn)) return;
+  var btn = document.getElementById('finishLabBtn');
+  if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
+  ILABX.upload(total, 1, function(res){
+    if (res && res.ok){
+      try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: total, ts: Date.now()})); }catch(e){}
+      alert('实验结束，请关闭实验页面。');
+      renderFinish();
+    } else {
+      if (btn){ btn.textContent = '🏁 结束实验'; btn.style.pointerEvents = ''; }
+      alert('结束失败：' + ((res && res.msg) || '未知原因') + '\n请稍后重试或联系教师。');
+    }
+  });
+}
+function renderFinish(){
+  var btn = document.getElementById('finishLabBtn');
+  if (!btn) return;
+  if (!(user && user.ilab)){ btn.style.display = 'none'; var t0 = document.getElementById('labFinishTag'); if (t0) t0.style.display = 'none'; return; }
+  btn.style.display = '';
+  var tag = document.getElementById('labFinishTag');
+  if (labLocked()){
+    var prev = labLockInfo();
+    btn.textContent = '✓ 已结束（' + (prev && prev.score != null ? prev.score + ' 分' : '—') + '）';
+    btn.style.pointerEvents = 'none';
+    btn.style.opacity = '.75';
+    if (tag){ tag.style.display = ''; tag.textContent = '🔒 已结束 · ' + (prev && prev.score != null ? prev.score + '/100' : ''); }
+  }
+}
 
 
 /* ---------- 研究资料调研 6 步（原阶段一，第一步拆为任务认领 + 预习测评） ---------- */
@@ -703,6 +785,7 @@ function submitStep(){
 }
 function claimTask(){
   var msg = document.getElementById('claimMsg');
+  if(!labGate('任务认领')) return;
   if(!TOKEN){
     needToken('任务认领记录需同步到教师端，请重新登录验证。', claimTask);
     return;
@@ -743,6 +826,7 @@ function renderQuiz(){
 }
 function gradeQuiz(){
   var msg = document.getElementById('quizMsg');
+  if((user && user.ilab) && labLocked()){ msg.innerHTML = '<span class="msg-no">🔒 实验已结束（成绩已计入），预习测评不可再修改。如需重做请联系教师重置。</span>'; return; }
   if(!TOKEN){
     needToken('交卷前需重新登录以同步成绩到教师端。本次作答不会丢失，登录后将自动继续交卷。', gradeQuiz);
     return;
@@ -1183,6 +1267,7 @@ function setSubMode(i){
                           : '① 提交作业结果';
 }
 function doSubmit(){
+  if(!labGate('作业结果')) return;
   var kind  = document.getElementById('subKind').value;
   var step  = CUR_STEP || ('第' + cur + '步 · ' + (STEPS[cur] ? STEPS[cur][0] : '课后成果'));
   var title = step + '（' + (user ? user.name : '') + '）';   // 标题自动生成，无需学生填写
@@ -1275,6 +1360,7 @@ setInterval(function(){
 }, 1000);
 
 gotoStep(cur);
+renderFinish();
 </script>
 </body>
 </html>

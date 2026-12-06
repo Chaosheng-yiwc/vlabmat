@@ -485,6 +485,11 @@ var SCORES = (function(){
   function total(){ return Math.min(100, (s.g1|0) + (s.g2|0) + (s.g3|0)); }
   return {s: s, set: set, total: total};
 })();
+/* 「结束实验」锁定（2026-12-06）：锁标记由 experiment.html 写入，全站页面共用门控 */
+function labLocked(){
+  try{ return !!localStorage.getItem('ilab_final_lock_' + (user ? user.sid : 'anon')); }catch(e){ return false; }
+}
+function labGateMsg(){ return '<span class="msg-no">🔒 实验已结束（成绩已计入），判读不可再修改。如需重做请联系教师重置。</span>'; }
 var REC = (function(){
   var KEY = 'ai_lab_sim_records';
   var m = {};
@@ -884,6 +889,7 @@ function buildQuiz(){
   STATE.answered = false;
 }
 function gradeQuiz(){
+  if ((user && user.ilab) && labLocked()){ document.getElementById('quizMsg').innerHTML = labGateMsg(); return; }
   function v(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
   var msg = document.getElementById('quizMsg');
   if (!v('q1') || !v('q2') || !v('q3') || !v('q4')){
@@ -891,14 +897,15 @@ function gradeQuiz(){
   }
   STATE.answered = true;
   var res = [];
-  res.push([v('q1').indexOf('FFT') === 0, 'Q1 非单调行为：VASP 按截断能自动选 FFT 精细网格——550→600 时 xy 由 56 跳到 60，增强电荷离散化表达改变导致能量跳 36 meV，属正常基组振荡；SCF 判据 EDIFF=1E-5 的噪声仅 1e-5 eV 量级，不足以解释', 6]);
-  res.push([v('q2') === '近似线性增大', 'Q2 耗时：截断能增大 → 平面波基数增多，集群实测耗时 17 → 26 s 近似线性增大（看你的数据表耗时列）', 4]);
-  res.push([v('q3').indexOf('c 方向') === 0, 'Q3 各向异性采样：2×2×1 在 c* 方向只取了 Γ 点，层间色散完全没采到；c ≈ 2a 使比例网格 z 向点数减半，z 由 1→2 带来主要收敛增益（3×3×2 起与最密网格偏差 &lt; 4 meV）', 6]);
-  res.push([v('q4').indexOf('布里渊区') === 0, 'Q4 1×1×1 只取 Γ 一个 k 点，<b>布里渊区采样过粗</b>，无法描述周期性材料的能带结构（与平面波基组、SCF 收敛、赝势无关）', 4]);
+  /* 反馈去答案化（2026-12-06，教学提示词铁律）：答对给完整解析，答错只给思考方向、不直接给正确选项 */
+  res.push([v('q1').indexOf('FFT') === 0, 'Q1 非单调行为：VASP 按截断能自动选 FFT 精细网格——550→600 时 xy 由 56 跳到 60，增强电荷离散化表达改变导致能量跳 36 meV，属正常基组振荡；SCF 判据 EDIFF=1E-5 的噪声仅 1e-5 eV 量级，不足以解释', '再看你的总能曲线：跳变恰恰发生在 550→600 的截断能跨档处。想一想 VASP 在截断能跨档时 FFT 精细网格会发生什么变化，它如何影响电荷的离散化表达。', 6]);
+  res.push([v('q2') === '近似线性增大', 'Q2 耗时：截断能增大 → 平面波基数增多，集群实测耗时 17 → 26 s 近似线性增大（看你的数据表耗时列）', '逐档对照数据表最后一列的实测耗时，看 400→600 随截断能增大的整体变化趋势，再联系平面波基数与截断能的关系。', 4]);
+  res.push([v('q3').indexOf('c 方向') === 0, 'Q3 各向异性采样：2×2×1 在 c* 方向只取了 Γ 点，层间色散完全没采到；c ≈ 2a 使比例网格 z 向点数减半，z 由 1→2 带来主要收敛增益（3×3×2 起与最密网格偏差 &lt; 4 meV）', '比例网格 c ≈ 2a 意味着哪个方向的 k 点密度只有面内的一半？再看 2×2×1 与 3×3×2 的差别落在哪个方向上、以及这一步带来的总能变化有多大。', 6]);
+  res.push([v('q4').indexOf('布里渊区') === 0, 'Q4 1×1×1 只取 Γ 一个 k 点，<b>布里渊区采样过粗</b>，无法描述周期性材料的能带结构（与平面波基组、SCF 收敛、赝势无关）', '1×1×1 意味着整个布里渊区里只取了几个 k 点？它连倒空间的周期性都无法完整覆盖——这与平面波基组是否完备、SCF 是否收敛、赝势选哪个都没有关系。', 4]);
   var pts = 0, html = '';
   res.forEach(function(r){
     if (r[0]) pts += r[2];
-    html += '<div class="' + (r[0] ? 'ans-ok' : 'ans-no') + '">' + (r[0] ? '✓ ' : '✗ ') + r[1] + '</div>';
+    html += '<div class="' + (r[0] ? 'ans-ok' : 'ans-no') + '">' + (r[0] ? '✓ ' : '✗ ') + (r[0] ? r[1] : r[2]) + '</div>';
   });
   STATE.qzScore = pts;
   var ready = enableSub();
@@ -914,6 +921,7 @@ function gradeQuiz(){
 function submitResult(){
   var msg = document.getElementById('subMsg');
   if (!user){ msg.innerHTML = '<span class="msg-no">未登录：请从实验流程页登录后再提交。</span>'; return; }
+  if ((user && user.ilab) && labLocked()){ msg.innerHTML = labGateMsg(); return; }
   if (!STATE.answered){ msg.innerHTML = '<span class="msg-no">请先完成第④步判读。</span>'; return; }
   function eg(en, fn){ var x = REC.get('pristine', 0, en, fn); return x == null ? '—' : x.toFixed(4); }
   function eg(en, fn){ var x = REC.get('pristine', 0, en, fn); return x == null ? '—' : x.toFixed(4); }
@@ -1157,6 +1165,7 @@ function updateFinalSel(){
     '<div style="margin-top:9px"><button class="go-btn" style="padding:6px 14px;font-size:12.5px" onclick="gradeFinal()">✓ 提交最终选择</button> <span id="finMsg"></span></div>';
 }
 function gradeFinal(){
+  if ((user && user.ilab) && labLocked()){ document.getElementById('finMsg').innerHTML = labGateMsg(); return; }
   var a = document.getElementById('finEnc').dataset.v, b = document.getElementById('finKm').dataset.v;
   if (!a || !b){ document.getElementById('finMsg').innerHTML = '<span class="msg-no">请先选好两项再提交。</span>'; return; }
   var okA = (a === '450' || a === '500' || a === '550');

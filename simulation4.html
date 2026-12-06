@@ -494,6 +494,10 @@ var SCORES = (function(){
   function total(){ return Math.min(100, (s.g1|0) + (s.g2|0) + (s.g3|0)); }
   return {s: s, set: set, total: total};
 })();
+/* 「结束实验」锁定（2026-12-06）：锁标记由 experiment.html 写入，全站页面共用门控 */
+function labLocked(){
+  try{ return !!localStorage.getItem('ilab_final_lock_' + (user ? user.sid : 'anon')); }catch(e){ return false; }
+}
 var REC = (function(){
   var KEY = 'ai_lab_sim_records';
   var m = {};
@@ -1008,6 +1012,11 @@ function buildQuiz(){
 }
 function gradeQuiz(){
   var msg = document.getElementById('quizMsg');
+  if ((user && user.ilab) && labLocked()){
+    msg.innerHTML = '<span class="msg-no">🔒 实验已结束（成绩已计入），判读不可再修改。如需重做请联系教师重置。</span>' +
+      '<div style="margin-top:8px">' + QUIZ_PARTS.map(function(P){ return '<div class="hint">' + chem(P.ref) + '</div>'; }).join('') + '</div>';
+    return;
+  }
   var picks = [];
   for (var i = 0; i < QUIZ_PARTS.length; i++){
     var s = document.getElementById('p' + (i + 1) + 'strain').value;
@@ -1057,7 +1066,8 @@ function gradeQuiz(){
     html += '</div>';
     pts += sub;
   });
-  html += QUIZ_PARTS.map(function(P){ return '<div class="hint">' + chem(P.ref) + '</div>'; }).join('');
+  /* 参考讨论（含最优方案结论）不再随判分反馈展示——防止学生看完讨论后重交刷满分；
+     改为「结束实验」锁定后展示（见 gradeQuiz 锁定分支）。 */
   STATE.score = pts;                    // 本层得分（满分 30：探索 6 + 三部分各 8）
   SCORES.set('g3', pts);
   html += '<div style="margin-top:6px">第④层判读得分：<span class="score" style="font-size:16px">' + pts + ' / 30</span>' +
@@ -1072,6 +1082,9 @@ function gradeQuiz(){
 function submitResult(){
   var msg = document.getElementById('subMsg');
   if (!user){ msg.innerHTML = '<span class="msg-no">未登录：请从实验流程页登录后再提交。</span>'; return; }
+  if ((user && user.ilab) && labLocked()){
+    msg.innerHTML = '<span class="msg-no">🔒 实验已结束（成绩已计入），判读不可再修改。如需重做请联系教师重置。</span>'; return;
+  }
   if (!STATE.answered){ msg.innerHTML = '<span class="msg-no">请先完成第④步判读。</span>'; return; }
   var sys = SYS[STATE.sys];
   var picksTxt = QUIZ_PARTS.map(function(P, i){
@@ -1094,23 +1107,10 @@ function submitResult(){
                            : '<span class="msg-no">' + (res.msg || '提交失败') + '</span>';
     if (res.ok){
       ILAB.mark('提交实验结论并生成评分', '实验结论提交成功（教师端可查收）', 180);
-      /* 实验空间（ilab-x）数据回传：三层合并总分，全实验唯一一次回传点。
-         防重复闩锁：同分数 10 分钟内重复提交（卡顿刷新后连点/重进再交）不再回传，
-         避免在实验空间生成多条相同成绩记录；分数变化（重做实验）仍按新记录回传。 */
-      var lk = 'ilab_final_uploaded_' + (user ? user.sid : 'anon'), lastUp = null;
-      try{ lastUp = JSON.parse(localStorage.getItem(lk) || 'null'); }catch(e){}
-      if (lastUp && lastUp.score === SCORES.total() && Date.now() - lastUp.ts < 600000){
-        msg.innerHTML += '<div class="hint" style="color:var(--green)">✓ 三层合并成绩（' + SCORES.total() + ' / 100）此前已同步至实验空间，本次不再重复回传。</div>';
-      } else {
-        ILAB.upload(SCORES.total(), 1, null, function(il){
-          if (il && il.ok){
-            msg.innerHTML += '<div class="hint" style="color:var(--green)">✓ 三层合并成绩（' + SCORES.total() + ' / 100）已同步至实验空间。</div>';
-            try{ localStorage.setItem(lk, JSON.stringify({score: SCORES.total(), ts: Date.now()})); }catch(e){}
-          }
-          else msg.innerHTML += '<div class="hint" style="color:var(--red)">⚠ 实验空间同步失败：' + ((il && il.msg) || '未知原因') + '</div>';
-        });
-      }
-      msg.innerHTML += '<div class="hint">三层实验全部完成 ✓ 可前往 <a href="report.html"><b>报告提交页</b></a> 撰写实验报告。</div>';
+      /* 2026-12-06 改版（老大定）：回传统一收口到实验流程页的「🏁 结束实验」按钮——
+         点击「结束实验」才结束计时并回传全部数据（此前自动回传会把报告撰写时间丢掉）。
+         结束前各层可继续修改重交；结束后全站锁定（experiment.html 的 ilab_final_lock_<sid>）。 */
+      msg.innerHTML += '<div class="hint" style="color:#c9a227;font-weight:700">⏳ 三层实验全部完成！<b>尚未回传成绩</b>——请回到 <a href="experiment.html"><b>实验流程页</b></a>，完成实验报告后点击顶部 <b>「🏁 结束实验」</b> 按钮提交全部数据并结束计时。</div>';
     }
   })
   .catch(function(){ msg.innerHTML = '<span class="msg-no">服务器连接失败</span>'; });

@@ -239,6 +239,12 @@ function onPick(fileId, infoId){
 function doSubmit(which){
   var isRpt = (which === 'rpt');
   var msgEl = document.getElementById(isRpt ? 'rptMsg' : 'refMsg');
+  /* 「结束实验」锁定（2026-12-06）：锁标记由 experiment.html 写入，结束后报告/反思不可再提交修改 */
+  if (user && user.ilab){
+    var lk = 'ilab_final_lock_' + (user ? user.sid : 'anon'), locked = false;
+    try{ locked = !!localStorage.getItem(lk); }catch(e){}
+    if (locked) return setMsg(msgEl, '🔒 实验已结束（成绩已计入），报告与反思不可再修改。如需重做请联系教师重置。', false);
+  }
   var fileEl = document.getElementById(isRpt ? 'rptFile' : 'refFile');
   var file = fileEl.files[0];
   var kind = isRpt ? '计算报告' : '答辩反思';

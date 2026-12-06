@@ -512,6 +512,11 @@ var SCORES = (function(){
   function total(){ return Math.min(100, (s.g1|0) + (s.g2|0) + (s.g3|0)); }
   return {s: s, set: set, total: total};
 })();
+/* 「结束实验」锁定（2026-12-06）：锁标记由 experiment.html 写入，全站页面共用门控 */
+function labLocked(){
+  try{ return !!localStorage.getItem('ilab_final_lock_' + (user ? user.sid : 'anon')); }catch(e){ return false; }
+}
+function labGateMsg(){ return '<span class="msg-no">🔒 实验已结束（成绩已计入），判读不可再修改。如需重做请联系教师重置。</span>'; }
 var REC = (function(){
   var KEY = 'ai_lab_sim_records';
   var m = {};
@@ -987,6 +992,7 @@ function buildQuiz(){
   STATE.answered = false;
 }
 function gradeQuiz(){
+  if ((user && user.ilab) && labLocked()){ document.getElementById('quizMsg').innerHTML = labGateMsg(); return; }
   var fr = loadFnRes();
   if (!(fr.PBE && fr.PBE.eg != null && !isNaN(fr.PBE.eg) && fr.HSE06 && fr.HSE06.eg != null && !isNaN(fr.HSE06.eg))){
     document.getElementById('quizMsg').innerHTML = '<span class="msg-no">请先到第③步分别用 PBE 与 HSE06 各完成一次计算，再提交判读。</span>';
@@ -1002,20 +1008,21 @@ function gradeQuiz(){
     msg.innerHTML = '<span class="msg-no">请填完所有空再提交。</span>'; return;
   }
   STATE.answered = true;
+  /* 反馈去答案化（2026-12-06，教学提示词铁律）：答对给完整解析，答错只给思考方向、不直接给数值/选项 */
   var res = [
-    [Math.abs(v.q1 - fr.PBE.eg) <= EG_TOL, 'Q1 PBE 带隙：正确 ' + fr.PBE.eg.toFixed(2) + ' eV（你的 PBE 计算；半局域泛函因自相互作用误差低估带隙）', 4],
-    [Math.abs(v.q2 - fr.HSE06.eg) <= EG_TOL, 'Q2 HSE06 带隙：正确 ' + fr.HSE06.eg.toFixed(2) + ' eV（你的 HSE06 计算；含 25% 精确交换）', 4],
-    [v.q3 === 'PBE', 'Q3 定性分析选 PBE：计算快，适合判断掺杂/应变后带隙的变化趋势', 3],
-    [v.q4 === 'HSE06', 'Q4 定量分析选 HSE06：能准确计算带隙，可与实验值（≈ 2.7 eV）直接对比', 3],
-    [Math.abs(v.q5 - nhe2ev(STATE.cbm)) <= FILL_TOL, 'Q5 导带底：正确 ' + nhe2ev(STATE.cbm).toFixed(2) + ' eV（电子能量；= ' + STATE.cbm.toFixed(2) + ' V vs NHE，能量高于 H⁺/H₂，光生电子可还原产氢）', 4],
-    [Math.abs(v.q6 - nhe2ev(STATE.vbm)) <= FILL_TOL, 'Q6 价带顶：正确 ' + nhe2ev(STATE.vbm).toFixed(2) + ' eV（电子能量；= ' + STATE.vbm.toFixed(2) + ' V vs NHE，能量低于 O₂/H₂O，光生空穴可氧化产氧）', 4],
-    [Math.abs(v.q7 - 0.059) <= 0.005, 'Q7 能斯特方程：0.059 V/pH——水氧化还原电位线随 pH 线性下移', 4],
-    [v.q8 === '不移动', 'Q8 带边位置（vs NHE）不随 pH 移动（真空能级参考的电子能量固定）——移动的是水的氧化还原电位线，改变的是全解水判据', 4]
+    [Math.abs(v.q1 - fr.PBE.eg) <= EG_TOL, 'Q1 PBE 带隙：正确 ' + fr.PBE.eg.toFixed(2) + ' eV（你的 PBE 计算；半局域泛函因自相互作用误差低估带隙）', 'Q1 对照你自己的泛函对比表第 2 行（PBE 一列）抄数即可，注意保留两位小数、单位 eV。', 4],
+    [Math.abs(v.q2 - fr.HSE06.eg) <= EG_TOL, 'Q2 HSE06 带隙：正确 ' + fr.HSE06.eg.toFixed(2) + ' eV（你的 HSE06 计算；含 25% 精确交换）', 'Q2 对照对比表第 3 行（HSE06 一列）抄数，同样保留两位小数。', 4],
+    [v.q3 === 'PBE', 'Q3 定性分析选 PBE：计算快，适合判断掺杂/应变后带隙的变化趋势', 'Q3 想一想两种泛函的计算成本差别：哪种不含昂贵的精确交换积分、算起来快得多？快速扫趋势该用哪种？', 3],
+    [v.q4 === 'HSE06', 'Q4 定量分析选 HSE06：能准确计算带隙，可与实验值（≈ 2.7 eV）直接对比', 'Q4 哪种泛函包含 25% 的精确交换、修正了自相互作用误差、带隙与实验值更接近？', 3],
+    [Math.abs(v.q5 - nhe2ev(STATE.cbm)) <= FILL_TOL, 'Q5 导带底：正确 ' + nhe2ev(STATE.cbm).toFixed(2) + ' eV（电子能量；= ' + STATE.cbm.toFixed(2) + ' V vs NHE，能量高于 H⁺/H₂，光生电子可还原产氢）', 'Q5 到带边图上方（或结果页实验日志）读 CBM 的电子能量——注意它必须高于 H⁺/H₂ 线的 −4.44 eV 才能还原产氢；小心正负号。', 4],
+    [Math.abs(v.q6 - nhe2ev(STATE.vbm)) <= FILL_TOL, 'Q6 价带顶：正确 ' + nhe2ev(STATE.vbm).toFixed(2) + ' eV（电子能量；= ' + STATE.vbm.toFixed(2) + ' V vs NHE，能量低于 O₂/H₂O，光生空穴可氧化产氧）', 'Q6 到带边图下方（或结果页实验日志）读 VBM 的电子能量——注意它必须低于 O₂/H₂O 线的 −5.67 eV 才能氧化产氧。', 4],
+    [Math.abs(v.q7 - 0.059) <= 0.005, 'Q7 能斯特方程：0.059 V/pH——水氧化还原电位线随 pH 线性下移', 'Q7 能斯特方程：25 ℃ 下氢电极电位随 pH 每变化 1 个单位移动约 59 mV（自己换算成 V）。', 4],
+    [v.q8 === '不移动', 'Q8 带边位置（vs NHE）不随 pH 移动（真空能级参考的电子能量固定）——移动的是水的氧化还原电位线，改变的是全解水判据', 'Q8 调节 pH 仔细观察带边图：是材料的带边在动，还是水的两条氧化还原电位线在动？（带边以真空能级为参考，电子能量固定）', 4]
   ];
   var pts = 0, html = '';
   res.forEach(function(r){
     if (r[0]) pts += r[2];
-    html += '<div class="' + (r[0] ? 'ans-ok' : 'ans-no') + '">' + (r[0] ? '✓ ' : '✗ ') + r[1] + '</div>';
+    html += '<div class="' + (r[0] ? 'ans-ok' : 'ans-no') + '">' + (r[0] ? '✓ ' : '✗ ') + (r[0] ? r[1] : r[2]) + '</div>';
   });
   STATE.score = pts;                    // 本层得分（满分 30）
   SCORES.set('g2', pts);
@@ -1031,6 +1038,7 @@ function gradeQuiz(){
 function submitResult(){
   var msg = document.getElementById('subMsg');
   if (!user){ msg.innerHTML = '<span class="msg-no">未登录：请从实验流程页登录后再提交。</span>'; return; }
+  if ((user && user.ilab) && labLocked()){ msg.innerHTML = labGateMsg(); return; }
   if (!STATE.answered){ msg.innerHTML = '<span class="msg-no">请先完成第④步判读。</span>'; return; }
   var rl = redoxLevels();
   var straddle = (STATE.cbm < rl.red && STATE.vbm > rl.ox);
