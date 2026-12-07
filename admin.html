@@ -343,7 +343,7 @@ function saveScore(id){
   实验模块 40 分 = 仿真实验台四层自动折算：①结构建模 10（教师批阅最新提交）
                    + ②计算方法40/③结果分析30/④复合调控30 合计×0.3（前台自动分）；
                    AI 复核/教师可覆盖，「恢复自动」撤销覆盖
-  报告模块 30 分 = 实验报告（教师手动批改）
+  报告模块 30 分 = 实验报告 + 实验反思（AI 自动评分，教师可手动覆盖）
 */
 var GRADE_ROWS = [];
 function renderGrades(){
@@ -352,7 +352,7 @@ function renderGrades(){
     '<div class="toolbar"><button class="btn" onclick="show(\'grades\')">↻ 刷新</button>' +
     '<button class="btn" onclick="toggleLlmCfg()">⚙ AI 打分设置</button>' +
     '<button class="btn" onclick="toggleIlabCfg()">⚙ 实验空间对接</button>' +
-    '<span class="hint">预习测验 10 分（10 题正确率·自动）＋ 过程提交 20 分（AI）＋ 仿真实验台 40 分（前台四层自动：①结构建模 10＋②③④合计×0.3＝30；AI 可复核覆盖）＋ 实验报告 30 分（手动批改）</span></div>' +
+    '<span class="hint">预习测验 10 分（10 题正确率·自动）＋ 过程提交 20 分（AI）＋ 仿真实验台 40 分（前台四层自动：①结构建模 10＋②③④合计×0.3＝30；AI 可复核覆盖）＋ 实验报告 30 分（AI 自动评分，教师可覆盖）</span></div>' +
     '<div id="llmBox" style="display:none;margin:8px 0;padding:10px;border:1.5px solid #d9e4ef;border-radius:8px;background:#f7fafd">' +
     '<b style="font-size:13px">AI 打分设置（DeepSeek，OpenAI 兼容接口）</b>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
@@ -370,7 +370,7 @@ function renderGrades(){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
     '<input id="ilabResetSid" class="scorein" style="width:220px" placeholder="重置「结束实验」：输入学生号（如 8109693）">' +
     '<button class="btn" onclick="resetIlabFinal()">🔓 重置结束状态</button><span id="ilabResetMsg" class="hint"></span>' +
-    '<span class="hint">重置后学生刷新实验页面即可继续作答，完成后重新点「结束实验」回传新成绩。</span></div>' +
+    '<span class="hint">重置后学生刷新实验页面即可继续作答，完成后到报告提交页重新点「结束实验」回传新成绩。</span></div>' +
     '<div id="ilabLogs" class="hint" style="margin-top:6px"></div></div>' +
     '<div id="gradeBox"><div class="empty">加载中…</div></div></div>';
   loadLlmCfg();
@@ -445,8 +445,9 @@ function loadGrades(){
     GRADE_ROWS = res.grades || [];
     if(!GRADE_ROWS.length){ box.innerHTML = '<div class="empty">暂无学生账号</div>'; return; }
     var rows = GRADE_ROWS.map(function(g){
-      var total = (g.quiz || 0) + (g.research || 0) + (g.experiment || 0) + (g.report || 0);
-      var done = [g.quiz, g.research, g.experiment, g.report].every(function(x){ return x !== null; });
+      var scoreVals = [g.quiz, g.research, g.experiment, g.report];
+      var done = scoreVals.every(function(x){ return x !== null && x !== undefined && isFinite(Number(x)); });
+      var total = scoreVals.reduce(function(a, x){ return a + (isFinite(Number(x)) ? Number(x) : 0); }, 0);
       function cell(val, fb, max){
         var dot = (val === null) ? '<span class="tag pend">未评</span>'
                                  : '<span class="tag done">' + val + ' / ' + max + '</span>';
@@ -464,22 +465,25 @@ function loadGrades(){
         '<button class="btn" style="margin-top:3px" onclick="aiScore(\'' + esc(g.sid) + '\',\'experiment\',this)">🤖 AI 复核</button>' +
         (g.experiment_auto ? '' :
           '<br><button class="btn mini" style="margin-top:2px" onclick="aiScore(\'' + esc(g.sid) + '\',\'experiment_reset\',this)">↺ 恢复自动</button>');
+      var rptAuto = g.report_fb && String(g.report_fb).indexOf('[AI自动评分]') === 0;
       return '<tr><td><b>' + esc(g.name) + '</b>' + (g.ilab ? ' <span class="tag done">实验空间</span>' : '') + '<br><span class="hint">' + esc(g.sid) + '</span></td>' +
         '<td style="text-align:center">' + cell(g.quiz, null, 10) + '</td>' +
         '<td style="text-align:center">' + cell(g.research, g.research_fb, 20) +
           '<br><button class="btn" style="margin-top:3px" onclick="aiScore(\'' + esc(g.sid) + '\',\'research\',this)">🤖 AI 打分</button></td>' +
         '<td style="text-align:center">' + expHtml + '</td>' +
-        '<td style="text-align:center"><input class="scorein" id="rpt-' + esc(g.sid) + '" type="number" step="0.5" min="0" max="30" value="' +
+        '<td style="text-align:center">' + (rptAuto ? '<span class="tag done">AI自动</span>' : '') +
+          '<input class="scorein" id="rpt-' + esc(g.sid) + '" type="number" step="0.5" min="0" max="30" value="' +
           (g.report === null ? '' : g.report) + '" placeholder="0~30">' +
           '<br><input class="scorein" style="width:120px" id="rptfb-' + esc(g.sid) + '" value="' + esc(g.report_fb || '') + '" placeholder="评语">' +
+          '<br><button class="btn" style="margin-top:3px" onclick="aiScore(\'' + esc(g.sid) + '\',\'report\',this)">🤖 AI 评分/复核</button>' +
           '<br><button class="btn" style="margin-top:3px" onclick="saveReport(\'' + esc(g.sid) + '\')">保存报告分</button></td>' +
         '<td style="text-align:center;font-weight:700;color:' + (done ? '#c9a227' : '#9aa7b6') + ';font-size:15px">' +
           (done ? total.toFixed(1) : '—') + (done ? ' / 100' : '<div class="hint">待评齐</div>') + '</td></tr>';
     });
     box.innerHTML = '<table><tr><th>学生</th><th>预习测验<br>/10（自动）</th><th>过程提交<br>/20（AI）</th>' +
-      '<th>仿真实验台<br>/40（①10＋②③④折30·自动）</th><th>实验报告<br>/30（手动）</th><th>总分<br>/100</th></tr>' +
+      '<th>仿真实验台<br>/40（①10＋②③④折30·自动）</th><th>实验报告<br>/30（AI自动·可覆盖）</th><th>总分<br>/100</th></tr>' +
       rows.join('') + '</table>' +
-      '<div class="hint">预习测验分自动取该生历次预习测评中的最高答对题数（允许多次答题）；过程提交由 AI 评阅板块一各步提交（多次提交以最好一次为准）；仿真实验台 40 分 = ①结构建模 10 分（教师批阅最新提交）＋ ②计算方法/③结果分析/④复合调控 前台自动分合计×0.3（30 分），AI 复核后覆盖为 AI 评分，「恢复自动」可撤销；实验报告由教师手动批改。明细内容见「提交与打分」页。</div>';
+      '<div class="hint">预习测验分自动取该生历次预习测评中的最高答对题数（允许多次答题）；过程提交由 AI 评阅板块一各步提交（多次提交以最好一次为准）；仿真实验台 40 分 = ①结构建模 10 分（教师批阅最新提交）＋ ②计算方法/③结果分析/④复合调控 前台自动分合计×0.3（30 分），AI 复核后覆盖为 AI 评分，「恢复自动」可撤销；实验报告与实验反思由 AI 按 30 分自动评分，教师可修改分数与评语覆盖。明细内容见「提交与打分」页。</div>';
   });
 }
 function aiScore(sid, cat, btn){

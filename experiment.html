@@ -239,8 +239,6 @@
     <span>学生：<b id="stuName">—</b></span>
     <span>用时 <b id="timer">00:00</b></span>
     <span>进度 <b id="prog">0 / 6</b></span>
-    <span id="labFinishTag" style="display:none;color:#ffd97a;font-weight:700"></span>
-    <a class="quit" id="finishLabBtn" onclick="finishLab()" style="display:none;cursor:pointer;background:#c9a227;color:#1c2a3a;border-radius:14px;padding:2px 14px;font-weight:700">🏁 结束实验</a>
     <a class="quit jump" href="simulation1.html">🔬 3D 仿真实验台</a>
     <a class="quit jump2" href="report.html">📄 报告提交页</a>
     <a class="quit jump" href="kb.html" target="_blank" rel="noopener">📚 拓展阅读</a>
@@ -371,9 +369,8 @@ var ILABX = (function(){
           evaluation: '已完成', scoringModel: String(model || '按完成情况赋分').slice(0, 200), remarks: '' };
     t.steps.push(s); save(); return s;
   }
-  /* ---------- 最终回传（2026-12-06「结束实验」按钮专用） ----------
-     回传统一收口到本页的「🏁 结束实验」按钮：进入实验空间开始计时（token 签发时刻），
-     点击按钮结束计时并一次性回传全部数据；结束前各层数据均可修改，结束后全站锁定。 */
+  /* ---------- 最终回传能力（实际入口统一在 report.html「结束实验」） ----------
+     进入实验空间开始计时；报告页点击「结束实验」后一次性回传全部数据并锁定。 */
   function payload(score, status){
     var steps = t.steps.slice().sort(function(a, b){ return a.startTime - b.startTime; });
     for (var i = 0; i < steps.length; i++){
@@ -396,9 +393,9 @@ var ILABX = (function(){
   return { mark: mark, upload: upload };
 })();
 
-/* ---------- 实验锁定与「结束实验」（2026-12-06 老大定） ----------
-   进入实验系统即开始计时；点击「🏁 结束实验」结束计时并作为提交全部实验数据的唯一入口：
-   结束前所有数据可返回修改，结束后全部计入成绩、不可再修改（localStorage 锁，全站页面门控）。 */
+/* ---------- 实验锁定同步（结束实验入口统一在 report.html） ----------
+   进入实验系统即开始计时；报告页点击「结束实验」后结束计时、回传全部数据并锁定。
+   本页只同步锁定状态，避免学生在预习阶段误触结束。 */
 var FINISH_KEY = 'ilab_final_lock_' + (user ? user.sid : 'anon');
 function labLocked(){
   try{ return !!localStorage.getItem(FINISH_KEY); }catch(e){ return false; }
@@ -406,55 +403,10 @@ function labLocked(){
 function labLockInfo(){
   try{ return JSON.parse(localStorage.getItem(FINISH_KEY) || 'null'); }catch(e){ return null; }
 }
-function labScore(){
-  var sc = {g1:0, g2:0, g3:0};
-  try{ sc = JSON.parse(localStorage.getItem('ai_lab_sim3_scores') || 'null') || sc; }catch(e){}
-  function n(v){ var x = Number(v); return isFinite(x) ? x : 0; }
-  return Math.max(0, Math.min(100, Math.round(n(sc.g1) + n(sc.g2) + n(sc.g3))));
-}
 function labGate(what){
   if (!(user && user.ilab) || !labLocked()) return true;
   setSubMsg('🔒 实验已结束（成绩已计入' + (what ? '，' + what : '') + '），数据不可再修改。如需重做请联系教师重置。', false);
   return false;
-}
-function finishLab(){
-  if (!(user && user.ilab)) return;
-  if (labLocked()){
-    alert('实验已结束，数据不可再修改。');
-    return;
-  }
-  var total = labScore();
-  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认实验报告已提交，并确认②计算方法、③结果分析、④复合调控的判读均已提交后再结束。')) return;
-  var btn = document.getElementById('finishLabBtn');
-  if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
-  ILABX.upload(total, 1, function(res){
-    if (res && res.ok){
-      try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: total, ts: Date.now()})); }catch(e){}
-      alert('实验结束，请关闭实验页面。');
-      renderFinish();
-    } else {
-      if (btn){ btn.textContent = '🏁 结束实验'; btn.style.pointerEvents = ''; }
-      alert('结束失败：' + ((res && res.msg) || '未知原因') + '\n请稍后重试或联系教师。');
-    }
-  });
-}
-function renderFinish(){
-  var btn = document.getElementById('finishLabBtn');
-  if (!btn) return;
-  if (!(user && user.ilab)){ btn.style.display = 'none'; var t0 = document.getElementById('labFinishTag'); if (t0) t0.style.display = 'none'; return; }
-  btn.style.display = '';
-  var tag = document.getElementById('labFinishTag');
-  if (labLocked()){
-    btn.textContent = '✓ 已结束';
-    btn.style.pointerEvents = 'none';
-    btn.style.opacity = '.75';
-    if (tag){ tag.style.display = ''; tag.textContent = '🔒 已结束'; }
-  } else {
-    btn.textContent = '🏁 结束实验';
-    btn.style.pointerEvents = '';
-    btn.style.opacity = '';
-    if (tag){ tag.style.display = 'none'; tag.textContent = ''; }
-  }
 }
 /* 教师重置同步（2026-12-06）：加载时向服务器查询「结束实验」状态并双向对齐——
    教师已重置→自动清除本地锁；本设备无锁而服务器有→补锁（跨设备一致） */
@@ -467,7 +419,6 @@ function renderFinish(){
       var has = labLocked();
       if (res.locked && !has){ try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: res.score, ts: res.ts || Date.now()})); }catch(e){} }
       else if (!res.locked && has){ try{ localStorage.removeItem(FINISH_KEY); }catch(e){} }
-      renderFinish();
     }).catch(function(){});
 })();
 
@@ -1377,7 +1328,6 @@ setInterval(function(){
 }, 1000);
 
 gotoStep(cur);
-renderFinish();
 </script>
 </body>
 </html>

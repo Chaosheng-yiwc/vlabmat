@@ -1118,10 +1118,10 @@ function submitResult(){
                            : '<span class="msg-no">' + (res.msg || '提交失败') + '</span>';
     if (res.ok){
       ILAB.mark('提交实验结论并生成评分', '实验结论提交成功（教师端可查收）', 180);
-      /* 2026-12-06 改版（老大定）：回传统一收口到实验流程页的「🏁 结束实验」按钮——
+      /* 2026-12-07 改版（老大定）：回传统一收口到 report.html 的「🏁 结束实验」按钮——
          点击「结束实验」才结束计时并回传全部数据（此前自动回传会把报告撰写时间丢掉）。
-         结束前各层可继续修改重交；结束后全站锁定（experiment.html 的 ilab_final_lock_<sid>）。 */
-      msg.innerHTML += '<div class="hint" style="color:#c9a227;font-weight:700">⏳ 三层实验全部完成！<b>尚未回传成绩</b>——请回到 <a href="experiment.html"><b>实验流程页</b></a>，完成实验报告后点击顶部 <b>「🏁 结束实验」</b> 按钮提交全部数据并结束计时。</div>';
+         结束前各层可继续修改重交；结束后全站锁定（report.html 的 ilab_final_lock_<sid>）。 */
+      msg.innerHTML += '<div class="hint" style="color:#c9a227;font-weight:700">⏳ 三层实验全部完成！<b>尚未回传成绩</b>——请前往 <a href="report.html"><b>报告提交页</b></a>，完成实验报告与实验反思后点击 <b>「🏁 结束实验」</b> 按钮提交全部数据并结束计时。</div>';
     }
   })
   .catch(function(){ msg.innerHTML = '<span class="msg-no">服务器连接失败</span>'; });

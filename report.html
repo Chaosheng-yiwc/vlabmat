@@ -147,7 +147,7 @@
   <div class="panel">
     <h3>① 《材料筛选评估报告》提交</h3>
     <div class="meta">对应第 18 步"计算报告生成"、第 19 步"AI 报告点评与修改" · 成绩类型：实验报告</div>
-    <p class="desc">将 AI 辅助生成的报告初稿按学术规范改写定稿后在此提交。支持上传 docx / pdf 附件（≤10MB），或直接粘贴报告正文（数据表、结论等）。若已让 AI 点评，请连同修改说明一起提交。</p>
+    <p class="desc">将 AI 辅助生成的报告初稿按学术规范改写定稿后在此提交。支持上传 docx / pdf 附件（≤10MB），或直接粘贴报告正文（数据表、结论等）。<b>报告与反思将由 AI 结合②③④层实验数据自动评分（合计 30 分），重点检查结构完整性、数据准确性、物理解释与反思质量；教师可复核覆盖。仅上传附件无法可靠自动评分，请同时粘贴正文。</b>若已让 AI 点评，请连同修改说明一起提交。</p>
     <input id="rptTitle" class="in" placeholder="报告标题，例如：《材料筛选评估报告——g-C3N4 体系光催化活性评估》">
     <textarea id="rptContent" class="in" rows="7" placeholder="报告摘要或正文（也可仅上传附件）：研究背景、计算方法、结果与讨论（带隙、带边位置、可见光活性）、结论与展望……"></textarea>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -176,7 +176,7 @@
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <button class="go-btn" id="finishLabBtn" onclick="finishLab()" style="display:none;background:#c9a227;color:#1c2a3a;font-weight:700">🏁 结束实验</button>
       <span id="labFinishTag" style="display:none;color:#a8842c;font-weight:700"></span>
-      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。请先确认上方 ① 的实验报告与实验反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
+      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。最终回传成绩由<b>仿真实验 70 分 + AI 实验报告 30 分</b>构成。请先确认上方 ① 的实验报告与实验反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
     </div>
     <div class="hint">与 AI 助教"小碳老师"（自建 DeepSeek，需登录实验账号）讨论计算结果的物理含义，建议围绕：① 计算得到的带隙值与可见光吸收范围（λg = 1240/Eg）的关系；② 带边位置（VBM/CBM）相对水的氧化还原电势（0 / −4.44 eV vs 真空）是否满足全解水；③ 双轴应变、O-掺杂、C-空位各自如何调控能带结构及其物理机理；④ ENCUT 与 K 网格收敛性测试结论。讨论完成后，请让助教按"研究背景 → 计算方法 → 结果与讨论 → 结论与展望"框架引导你梳理《材料筛选评估报告》思路，独立撰写并人工核验数据后到 ① 提交。对话记录全程留痕、教师端可查。</div>
   </div>
@@ -240,7 +240,7 @@ function onPick(fileId, infoId){
 function doSubmit(which){
   var isRpt = (which === 'rpt');
   var msgEl = document.getElementById(isRpt ? 'rptMsg' : 'refMsg');
-  /* 「结束实验」锁定（2026-12-06）：锁标记由 experiment.html 写入，结束后报告/反思不可再提交修改 */
+  /* 「结束实验」锁定（2026-12-06）：锁标记由 report.html 写入，结束后报告/反思不可再提交修改 */
   if (user && user.ilab){
     var lk = 'ilab_final_lock_' + (user ? user.sid : 'anon'), locked = false;
     try{ locked = !!localStorage.getItem(lk); }catch(e){}
@@ -277,7 +277,10 @@ function doSubmit(which){
         }
         fileEl.value = '';
         document.getElementById(isRpt ? 'rptFileInfo' : 'refFileInfo').textContent = '';
-        setMsg(msgEl, '✓ 提交成功，教师端已收到并可在后台批阅。', true);
+        var submitMsg = '✓ 提交成功，教师端已收到并可在后台批阅。';
+        if (res.report_graded) submitMsg = '✓ 提交成功，AI 已完成实验报告自动评分，教师可复核。';
+        else if (res.report_msg) submitMsg = '✓ 提交成功。' + res.report_msg;
+        setMsg(msgEl, submitMsg, true);
         showKbAfter(msgEl);
         loadMine();
         /* 实验空间（ilab-x）实验报告同步：仅实验空间入口，且须已在 3D 实验台完成数据回传 */
@@ -331,11 +334,24 @@ function loadMine(){
     if (!res.ok){ box.innerHTML = '<span class="hint">' + esc(res.msg || '加载失败') + '</span>'; return; }
     var subs = res.submissions || [];
     if(!subs.length){ box.innerHTML = '<span class="hint">暂无提交记录。</span>'; return; }
-    var graded = subs.filter(function(s){ return s.score != null; });
-    var pend   = subs.filter(function(s){ return s.score == null; });
+    var reportScored = res.report_scored === true;
+    var hasReport = subs.some(function(s){ return s.kind === '计算报告'; });
+    var isScored = function(s){
+      return s.score != null || s.score_hidden === true || (s.kind === '实验反思' && hasReport && reportScored);
+    };
+    var graded = subs.filter(isScored);
+    var pend   = subs.filter(function(s){ return !isScored(s); });
     var one = function(s){
-      var sc = '<span class="score">💯 得分：' + esc(s.score) + '</span>';
-      var fb = s.feedback ? '<div class="fb">教师评语：' + esc(s.feedback) + '</div>' : '';
+      var isReport = (s.kind === '计算报告' || s.kind === '实验反思');
+      var includedReflection = s.kind === '实验反思' && hasReport && reportScored;
+      var hideReport = isReport && user && user.ilab && !labLocked();
+      var sc;
+      if (includedReflection) sc = '<span class="tag done">已纳入报告评分</span>';
+      else if (s.score_hidden || (hideReport && s.score != null)) sc = '<span class="score">AI 已评分，实验结束后公布</span>';
+      else if (s.score === null || s.score === undefined) sc = '<span class="tag pend">待评分</span>';
+      else sc = '<span class="score">💯 得分：' + esc(s.score) + '</span>';
+      var fbLabel = s.feedback && String(s.feedback).indexOf('[AI自动评分]') === 0 ? 'AI 评语' : '教师评语';
+      var fb = !hideReport && !includedReflection && s.feedback ? '<div class="fb">' + fbLabel + '：' + esc(s.feedback) + '</div>' : '';
       var att = s.file_name ? '<span class="filetag">📎 ' + esc(s.file_name) +
         (s.file_size ? '（' + Math.round(s.file_size/1024) + ' KB）' : '') + '</span>' : '';
       return '<div class="mysub"><span class="kind">' + esc(s.kind) + '</span><b>' + esc(s.title) + '</b>' + att +
@@ -343,7 +359,7 @@ function loadMine(){
     };
     var html = graded.map(one).join('');
     if(pend.length){
-      if(!html) html = '<span class="hint">教师批阅后的记录会显示在这里。</span>';
+      if(!html) html = '<span class="hint">AI 或教师评分后的记录会显示在这里。</span>';
       html += '<div id="pendToggle" data-n="' + pend.length + '" onclick="togglePend()" style="cursor:pointer;margin-top:6px;color:#7a8798;font-size:12.5px;user-select:none">▸ 还有 ' + pend.length + ' 条待批阅记录，点击展开</div>' +
               '<div id="pendBox" style="display:none">' + pend.map(one).join('') + '</div>';
     }
@@ -357,7 +373,6 @@ function togglePend(){
   b.style.display = open ? '' : 'none';
   t.innerHTML = (open ? '▾' : '▸') + ' 还有 ' + t.getAttribute('data-n') + ' 条待批阅记录，点击' + (open ? '收起' : '展开');
 }
-loadMine();
 
 /* ---------- AI 助教"小碳老师"悬窗（右上角标签 → 右侧抽屉） ---------- */
 function aiLazyLoad(){
@@ -393,20 +408,20 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Escape' || e.key === 'Esc') aiClose();
 });
 
-/* ---------- 「结束实验」唯一回传口（2026-12-06 老大定，自 experiment.html 移植） ----------
+/* ---------- 「结束实验」唯一回传口（2026-12-07 起仅保留在 report.html） ----------
    点击后结束计时并一次性回传成绩至实验空间；写锁 ilab_final_lock_<sid> 后全站锁定。
    报告页对所有登录用户显示该按钮：实验空间入口（user.ilab）可直接回传；
    非实验空间入口登录的账号点击时给出说明（无回传通道，校内成绩不受影响）。 */
 var FINISH_KEY = 'ilab_final_lock_' + (user ? user.sid : 'anon');
 function labLocked(){ try{ return !!localStorage.getItem(FINISH_KEY); }catch(e){ return false; } }
 function labLockInfo(){ try{ return JSON.parse(localStorage.getItem(FINISH_KEY) || 'null'); }catch(e){ return null; } }
-function labScore(){
+function labSimScore(){
   var sc = {g1: 0, g2: 0, g3: 0};
   try{ sc = JSON.parse(localStorage.getItem('ai_lab_sim3_scores') || 'null') || sc; }catch(e){}
   function n(v){ var x = Number(v); return isFinite(x) ? x : 0; }
-  return Math.max(0, Math.min(100, Math.round(n(sc.g1) + n(sc.g2) + n(sc.g3))));
+  return Math.max(0, Math.min(100, n(sc.g1) + n(sc.g2) + n(sc.g3)));
 }
-function ilabUpload(score, cb){
+function ilabUpload(simScore, cb){
   var KEY = 'ilab_track_' + (user.sid || 'anon'), trk = {start: Date.now(), steps: []};
   try{
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -419,7 +434,7 @@ function ilabUpload(score, cb){
     s.timeUsed = Math.max(1, Math.round((s.endTime - s.startTime) / 1000));
   }
   fetch('/api/ilab/upload', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({score: Math.max(0, Math.min(100, Math.round(score || 0))), status: 1,
+    body: JSON.stringify({finalize: true, sim_score: Math.max(0, Math.min(100, Math.round(simScore || 0))), status: 1,
       startTime: trk.start, endTime: Date.now(), steps: steps, token: user.token})})
     .then(function(r){ return r.json(); }).then(function(res){ cb(res); })
     .catch(function(){ cb({ok:false, msg:'服务器连接失败'}); });
@@ -434,15 +449,16 @@ function finishLab(){
     alert('实验已结束，数据不可再修改。');
     return;
   }
-  var total = labScore();
   if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认上方实验报告与实验反思均已提交，并确认②计算方法、③结果分析、④复合调控的判读均已提交后再结束。')) return;
   var btn = document.getElementById('finishLabBtn');
   if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
-  ilabUpload(total, function(res){
+  ilabUpload(labSimScore(), function(res){
     if (res && res.ok){
+      var total = (res.score === null || res.score === undefined) ? null : Number(res.score);
       try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: total, ts: Date.now()})); }catch(e){}
       alert('实验结束，请关闭实验页面。');
       renderFinish();
+      loadMine();
     } else {
       if (btn){ btn.textContent = '🏁 结束实验'; btn.style.pointerEvents = ''; }
       alert('结束失败：' + ((res && res.msg) || '未知原因') + '\n请稍后重试或联系教师。');
@@ -469,16 +485,18 @@ function renderFinish(){
 /* 教师重置同步（2026-12-06）：加载时向服务器查询「结束实验」状态并双向对齐——
    教师已重置→自动清除本地锁；本设备无锁而服务器有→补锁（跨设备一致） */
 (function(){
-  if (!(user && user.ilab && user.token)) return;
+  if (!(user && user.ilab && user.token)){ loadMine(); return; }
   fetch('/api/ilab/final', {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({token: user.token})})
     .then(function(r){ return r.json(); }).then(function(res){
-      if (!res || !res.ok) return;
-      var has = labLocked();
-      if (res.locked && !has){ try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: res.score, ts: res.ts || Date.now()})); }catch(e){} }
-      else if (!res.locked && has){ try{ localStorage.removeItem(FINISH_KEY); }catch(e){} }
+      if (res && res.ok){
+        var has = labLocked();
+        if (res.locked && !has){ try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: res.score, ts: res.ts || Date.now()})); }catch(e){} }
+        else if (!res.locked && has){ try{ localStorage.removeItem(FINISH_KEY); }catch(e){} }
+      }
       renderFinish();
-    }).catch(function(){});
+      loadMine();
+    }).catch(function(){ renderFinish(); loadMine(); });
 })();
 renderFinish();
 
