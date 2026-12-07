@@ -2,547 +2,687 @@
 <html lang="zh-CN">
 <head>
   <link rel="icon" type="image/png" href="favicon.png">
-
-<script>
-/* 云端 API 网关适配：内网部署直连本地 server；公网(静态托管)走云函数网关 */
-(function(){
-  var h = location.hostname || "";
-  if (/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|localhost$|127\.)/.test(h)) return;
-  var GW = "https://vlabmat-d9gh3999c21421e1b.service.tcloudbase.com/apigw";
-  var SGI = "https://vlabmat-d9gh3999c21421e1b.service.tcloudbase.com/structgw";
-  var _f = window.fetch ? window.fetch.bind(window) : null;
-  if (!_f) return;
-  window.fetch = function(input, init){
-    init = init || {};
-    var url = (typeof input === "string") ? input : (input && input.url) || "";
-    if (url.indexOf("/api/") === 0) {
-      var route = url.split("?")[0];
-      var qi = url.indexOf("?");
-      var body = {};
-      if (init.body) { try { body = JSON.parse(init.body); } catch (e) { body = { _raw: String(init.body) }; } }
-      if (qi >= 0) {
-        url.slice(qi + 1).split("&").forEach(function(kv){
-          if (kv) { var t = kv.split("=");
-            body[decodeURIComponent(t[0])] = decodeURIComponent((t[1] || "").replace(/\+/g, " ")); }
-        });
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教师评分工作台 · AI赋能光催化分解水制氢材料设计虚拟仿真实验</title>
+  <script>
+  /* 云端 API 网关适配：内网部署直连本地 server；公网(静态托管)走云函数网关 */
+  (function(){
+    var h = location.hostname || "";
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|localhost$|127\.)/.test(h)) return;
+    var GW = "https://vlabmat-d9gh3999c21421e1b.service.tcloudbase.com/apigw";
+    var SGI = "https://vlabmat-d9gh3999c21421e1b.service.tcloudbase.com/structgw";
+    var _f = window.fetch ? window.fetch.bind(window) : null;
+    if (!_f) return;
+    window.fetch = function(input, init){
+      init = init || {};
+      var url = (typeof input === "string") ? input : (input && input.url) || "";
+      if (url.indexOf("/api/") === 0) {
+        var route = url.split("?")[0];
+        var qi = url.indexOf("?");
+        var body = {};
+        if (init.body) { try { body = JSON.parse(init.body); } catch (e) { body = { _raw: String(init.body) }; } }
+        if (qi >= 0) {
+          url.slice(qi + 1).split("&").forEach(function(kv){
+            if (kv) { var t = kv.split("=");
+              body[decodeURIComponent(t[0])] = decodeURIComponent((t[1] || "").replace(/\+/g, " ")); }
+          });
+        }
+        body.__route = route;
+        init.method = "POST";
+        init.body = JSON.stringify(body);
+        var hh = Object.assign({}, init.headers || {});
+        delete hh["Content-Type"];
+        delete hh["content-type"];
+        init.headers = hh;
+        return _f(route.indexOf("/api/structure") === 0 ? SGI : GW, init);
       }
-      body.__route = route;
-      init.method = "POST";
-      init.body = JSON.stringify(body);
-      var hh = Object.assign({}, init.headers || {});
-      delete hh["Content-Type"];
-      delete hh["content-type"];
-      init.headers = hh;  /* 无 Content-Type = CORS 简单请求，跳过 OPTIONS 预检（预检 404 不可用） */
-      return _f(route.indexOf("/api/structure") === 0 ? SGI : GW, init);
+      return _f(input, init);
+    };
+  })();
+  </script>
+  <style>
+    :root{
+      --ink:#17212B;--muted:#65716C;--line:#DCD8CF;--paper:#F4F1EA;--surface:#FFFEFA;
+      --forest:#14231F;--forest-2:#1D332C;--teal:#0F766E;--teal-d:#0A5B55;--teal-soft:#E4F2EF;
+      --amber:#B45309;--amber-soft:#FFF1D6;--red:#B91C1C;--red-soft:#FDE8E7;
+      --green:#26734D;--green-soft:#E5F3EA;--slate:#475569;--shadow:0 12px 32px rgba(20,35,31,.08);
+      --r-sm:8px;--r-md:12px;--r-lg:16px;--sidebar:232px;
     }
-    return _f(input, init);
-  };
-})();
-</script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>教师管理后台 · AI赋能光催化分解水制氢材料设计虚拟仿真实验</title>
-<style>
-  :root{--ink:#1a2332;--sub:#5a6b80;--line:#dfe6ee;--bg:#f3f6fa;--blue:#1a5dab;--blue-d:#12447e;
-        --gold:#c9a227;--green:#2e8b57;--red:#c0392b;--card:#fff}
-  *{margin:0;padding:0;box-sizing:border-box}
+    *{margin:0;padding:0;box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;line-height:1.5}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    button:disabled{cursor:not-allowed;opacity:.58}
+    a{color:inherit}
+    sub,sup{font-size:.72em;line-height:0;position:relative;vertical-align:baseline}
+    sub{bottom:-.25em}sup{top:-.42em}
+    ::selection{background:#CDE7E1;color:#102A25}
+    :focus-visible{outline:3px solid rgba(15,118,110,.28);outline-offset:2px}
+    .icon{width:18px;height:18px;flex:0 0 auto;vertical-align:middle}
+    .icon.sm{width:15px;height:15px}.icon.lg{width:22px;height:22px}
+    .num{font-family:"DIN Alternate","Bahnschrift","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+    .muted{color:var(--muted)}.hidden{display:none !important}
 
-  /* 化学式上下角标：用真标签渲染，不依赖 Unicode 上下标字形（字体缺字形易变方块/大小不一） */
-  sub,sup{font-size:.72em;line-height:0;position:relative;vertical-align:baseline}
-  sub{bottom:-.25em}
-  sup{top:-.42em}
-  body{font-family:"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
-  .topbar{background:linear-gradient(135deg,#0e3a6d,#1a5dab);color:#fff;padding:10px 20px;
-          display:flex;justify-content:space-between;align-items:center}
-  .topbar .t{font-size:16px;font-weight:700}
-  .topbar .meta{font-size:13.5px;display:flex;gap:16px;align-items:center}
-  .topbar a{color:#ffd97a;text-decoration:none;cursor:pointer}
-  /* login */
-  .loginwrap{display:flex;justify-content:center;align-items:center;min-height:calc(100vh - 56px)}
-  .loginbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:34px 38px;width:360px;
-            box-shadow:0 6px 24px rgba(18,68,126,.10)}
-  .loginbox h2{font-size:19px;color:var(--blue-d);margin-bottom:4px}
-  .loginbox .sub{font-size:12.5px;color:var(--sub);margin-bottom:18px}
-  .loginbox label{display:block;font-size:13px;color:#33404f;margin:10px 0 4px}
-  .loginbox input{width:100%;padding:10px 12px;border:1.5px solid #ccd6e2;border-radius:8px;font-size:14px;
-                  font-family:inherit;outline:none}
-  .loginbox input:focus{border-color:var(--blue)}
-  .loginbox button{width:100%;margin-top:16px;background:var(--blue-d);color:#fff;border:none;padding:11px 0;
-                   border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
-  .loginbox button:hover{filter:brightness(1.08)}
-  .lmsg{font-size:13px;color:var(--red);margin-top:10px;min-height:18px}
-  /* main */
-  .wrap{max-width:1180px;margin:18px auto 40px;padding:0 18px}
-  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
-  .tab{padding:9px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;
-       font-size:14px;color:#33404f;font-family:inherit}
-  .tab.on{background:var(--blue-d);color:#fff;border-color:var(--blue-d);font-weight:700}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
-  .card h3{font-size:15px;color:var(--blue-d);margin-bottom:10px}
-  .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
-  .toolbar input,.toolbar select{padding:8px 10px;border:1.5px solid #ccd6e2;border-radius:7px;font-size:13.5px;
-        font-family:inherit;outline:none}
-  .btn{background:var(--blue);color:#fff;border:none;border-radius:7px;padding:8px 16px;cursor:pointer;
-       font-size:13.5px;font-family:inherit}
-  .btn.gold{background:var(--gold);color:#3a2c00;font-weight:700}
-  .btn.gray{background:#8a97a8}
-  .btn.red{background:var(--red)}
-  .btn.mini{padding:4px 10px;font-size:12.5px}
-  table{width:100%;border-collapse:collapse;font-size:13.5px}
-  th{background:#eef4fb;color:var(--blue-d);text-align:left;padding:8px 10px;border:1px solid var(--line);
-     white-space:nowrap;font-size:13px}
-  td{padding:8px 10px;border:1px solid var(--line);vertical-align:top}
-  tr:nth-child(even) td{background:#fafcfe}
-  .num{text-align:center;font-weight:700;color:var(--blue-d)}
-  .tag{display:inline-block;border-radius:10px;padding:2px 10px;font-size:12px}
-  .tag.pend{background:#fdf3d7;color:#8a6d00}
-  .tag.done{background:#e2f3e8;color:var(--green)}
-  details summary{cursor:pointer;color:var(--blue);font-size:13px;user-select:none}
-  details pre{white-space:pre-wrap;word-break:break-word;background:#f7fafd;border:1px solid var(--line);
-              border-radius:8px;padding:10px;font-size:13px;margin-top:6px;max-height:300px;overflow:auto}
-  .scorein{width:70px;padding:5px 8px;border:1.5px solid #ccd6e2;border-radius:6px;font-size:13px;font-family:inherit}
-  .fbin{width:150px;padding:5px 8px;border:1.5px solid #ccd6e2;border-radius:6px;font-size:13px;font-family:inherit}
-  .hint{font-size:12.5px;color:#9aa7b6;margin-top:8px}
-  .okmsg{color:var(--green);font-weight:700;font-size:13px}
-  .errmsg{color:var(--red);font-weight:700;font-size:13px}
-  .empty{color:#9aa7b6;font-size:13.5px;padding:14px 0;text-align:center}
-  .passform{max-width:420px}
-  .passform label{display:block;font-size:13px;color:#33404f;margin:10px 0 4px}
-  .passform input{width:100%;padding:9px 12px;border:1.5px solid #ccd6e2;border-radius:7px;font-size:14px;
-                  font-family:inherit;outline:none}
-</style>
+    /* Login */
+    .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:
+      linear-gradient(90deg,rgba(20,35,31,.035) 1px,transparent 1px) 0 0/32px 32px,
+      linear-gradient(rgba(20,35,31,.035) 1px,transparent 1px) 0 0/32px 32px,var(--paper)}
+    .login-panel{width:min(420px,100%);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:32px}
+    .login-mark{width:48px;height:48px;border-radius:12px;background:var(--forest);color:#D8F3EC;display:grid;place-items:center;margin-bottom:20px}
+    .login-panel h1{font-size:24px;letter-spacing:-.02em;margin-bottom:4px}
+    .login-panel .sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+    .field{display:block;margin-bottom:14px}
+    .field label,.field-label{display:block;font-size:13px;font-weight:700;color:#33413B;margin-bottom:6px}
+    .input{width:100%;border:1px solid #CFCAC0;background:#fff;border-radius:var(--r-sm);padding:10px 12px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+    .input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+    .input::placeholder{color:#98A19C}
+    .login-panel .btn{width:100%;margin-top:6px;justify-content:center}
+    .login-note{margin-top:16px;font-size:12px;color:var(--muted);text-align:center}
+
+    /* Shell */
+    .shell{min-height:100vh}
+    .sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:var(--forest);color:#DCE8E2;display:flex;flex-direction:column;z-index:30}
+    .brand{display:flex;gap:12px;align-items:center;padding:22px 18px 18px;border-bottom:1px solid rgba(255,255,255,.09)}
+    .brand-badge{width:38px;height:38px;border:1px solid rgba(216,243,236,.28);border-radius:10px;display:grid;place-items:center;color:#BDE7DC;background:rgba(255,255,255,.04)}
+    .brand strong{display:block;font-size:15px;color:#fff;letter-spacing:.01em}
+    .brand span{display:block;font-size:11px;color:#94B3A7;margin-top:2px}
+    .nav{padding:16px 12px;display:grid;gap:6px}
+    .nav-item{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:#B9CEC5;text-align:left;font-size:14px;transition:background .15s,color .15s}
+    .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+    .nav-item.on{background:#D8F3EC;color:#0C3B34;font-weight:800}
+    .nav-item .icon{width:19px;height:19px}
+    .sidebar-foot{margin-top:auto;padding:16px 18px;border-top:1px solid rgba(255,255,255,.09);font-size:11px;color:#89A79B;line-height:1.7}
+    .main{margin-left:var(--sidebar);min-height:100vh}
+    .topbar{height:64px;background:rgba(255,254,250,.92);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+    .topbar-title{font-size:14px;font-weight:800;color:#33413B}
+    .topbar-meta{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted)}
+    .user-chip{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:#fff}
+    .avatar{width:24px;height:24px;border-radius:50%;background:var(--teal-soft);color:var(--teal-d);display:grid;place-items:center;font-size:11px;font-weight:800}
+    .linkbtn{border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px}
+    .linkbtn:hover{color:var(--red)}
+    .content{max-width:1480px;margin:0 auto;padding:24px 28px 56px}
+
+    /* Common */
+    .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:20px}
+    .page-head h1{font-size:25px;letter-spacing:-.025em;line-height:1.25}
+    .page-head p{color:var(--muted);font-size:13px;margin-top:5px;max-width:780px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:var(--r-sm);padding:9px 14px;background:var(--teal);color:#fff;font-size:13px;font-weight:700;line-height:1.2;transition:background .15s,transform .15s,border-color .15s}
+    .btn:hover{background:var(--teal-d)}
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:#fff;color:#33413B;border-color:#CFCAC0}
+    .btn.secondary:hover{background:#F8F6F0;border-color:#B9B3A8}
+    .btn.ghost{background:transparent;color:var(--teal-d);border-color:rgba(15,118,110,.28)}
+    .btn.ghost:hover{background:var(--teal-soft)}
+    .btn.danger{background:var(--red)}
+    .btn.danger:hover{background:#991B1B}
+    .btn.small{padding:6px 10px;font-size:12px}
+    .btn .icon{width:16px;height:16px}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:0 1px 0 rgba(20,35,31,.02)}
+    .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+    .card-head h2{font-size:15px;letter-spacing:-.01em}
+    .card-head p{font-size:12px;color:var(--muted);margin-top:2px}
+    .card-body{padding:18px}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .metric{padding:16px 18px;position:relative;overflow:hidden}
+    .metric:after{content:"";position:absolute;right:-18px;top:-18px;width:72px;height:72px;border:1px solid rgba(15,118,110,.12);border-radius:50%}
+    .metric-label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+    .metric-value{font-family:"DIN Alternate","Bahnschrift","Microsoft YaHei",sans-serif;font-size:30px;font-weight:800;line-height:1.15;margin-top:8px;letter-spacing:-.02em}
+    .metric-note{font-size:11px;color:var(--muted);margin-top:4px}
+    .metric.accent .metric-value{color:var(--teal-d)}
+    .metric.warn .metric-value{color:var(--amber)}
+    .filters{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(140px,.7fr));gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:#FBF9F4;border-radius:var(--r-md) var(--r-md) 0 0}
+    .filter-field{position:relative}
+    .filter-field .icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#8B958F;width:16px;height:16px}
+    .filter-field input,.filter-field select{width:100%;border:1px solid #D4CFC5;background:#fff;border-radius:var(--r-sm);padding:9px 11px;font-size:13px;color:var(--ink)}
+    .filter-field input{padding-left:35px}
+    .filter-field input:focus,.filter-field select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,118,110,.1)}
+    .table-wrap{overflow:auto;border-radius:0 0 var(--r-md) var(--r-md)}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{background:#F1EEE7;color:#54615B;text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px;font-weight:800;position:sticky;top:0;z-index:2}
+    td{padding:12px;border-bottom:1px solid #ECE8DF;vertical-align:middle}
+    tbody tr:last-child td{border-bottom:0}
+    tbody tr:hover{background:#FAF8F2}
+    .student-cell{display:flex;align-items:center;gap:10px;min-width:180px}
+    .student-avatar{width:34px;height:34px;border-radius:9px;background:#E8E4DA;color:#4B5B54;display:grid;place-items:center;font-weight:800;font-size:12px;flex:0 0 auto}
+    .student-cell strong{display:block;font-size:13px}
+    .student-cell span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+    .score-main{display:flex;align-items:baseline;gap:4px;font-family:"DIN Alternate","Bahnschrift","Microsoft YaHei",sans-serif;font-size:17px;font-weight:800;color:#24342D}
+    .score-main small{font-size:11px;color:#8A948E;font-weight:600}
+    .score-bar{height:4px;background:#ECE8DF;border-radius:99px;overflow:hidden;margin-top:6px;width:82px}
+    .score-bar i{display:block;height:100%;background:var(--teal);border-radius:99px}
+    .score-bar.amber i{background:#D08A2E}.score-bar.gray i{background:#B8B1A5}
+    .tag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap}
+    .tag.green{background:var(--green-soft);color:var(--green)}
+    .tag.amber{background:var(--amber-soft);color:var(--amber)}
+    .tag.red{background:var(--red-soft);color:var(--red)}
+    .tag.gray{background:#EEECE6;color:#6B746F}
+    .tag.teal{background:var(--teal-soft);color:var(--teal-d)}
+    .total-cell{font-family:"DIN Alternate","Bahnschrift","Microsoft YaHei",sans-serif;font-size:20px;font-weight:900;color:var(--forest)}
+    .total-cell small{font-size:11px;color:#8A948E;font-weight:600}
+    .row-actions{display:flex;gap:6px;justify-content:flex-end}
+    .checkbox{width:16px;height:16px;accent-color:var(--teal);cursor:pointer}
+    .batchbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#E7F1ED;border:1px solid #C9DED5;border-radius:var(--r-md);margin-bottom:12px;font-size:13px}
+    .batchbar strong{color:var(--teal-d)}
+    .empty{padding:42px 20px;text-align:center;color:var(--muted);font-size:13px}
+    .empty .icon{width:30px;height:30px;color:#AAB2AC;margin-bottom:8px}
+    .loading{padding:42px 20px;text-align:center;color:var(--muted);font-size:13px}
+    .hint{font-size:12px;color:var(--muted);line-height:1.7}
+    .error-box{padding:14px 16px;border:1px solid #F2C7C3;background:#FFF5F4;color:var(--red);border-radius:var(--r-sm);font-size:13px}
+    .success-box{padding:14px 16px;border:1px solid #C9E3D3;background:#F1FAF4;color:var(--green);border-radius:var(--r-sm);font-size:13px}
+
+    /* Drawer */
+    .overlay{position:fixed;inset:0;background:rgba(12,24,20,.38);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+    .overlay.on{opacity:1;pointer-events:auto}
+    .drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,94vw);background:var(--surface);z-index:50;box-shadow:-16px 0 48px rgba(12,24,20,.18);transform:translateX(102%);transition:transform .24s ease;display:flex;flex-direction:column}
+    .drawer.on{transform:translateX(0)}
+    .drawer-head{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+    .drawer-head h2{font-size:20px;letter-spacing:-.02em}
+    .drawer-head p{font-size:12px;color:var(--muted);margin-top:3px}
+    .icon-btn{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;display:grid;place-items:center;color:#5D6963}
+    .icon-btn:hover{background:#F4F1EA;color:var(--ink)}
+    .drawer-body{padding:18px 22px 32px;overflow:auto;flex:1}
+    .drawer-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+    .sum-cell{border:1px solid var(--line);border-radius:10px;padding:10px;background:#FBF9F4}
+    .sum-cell span{display:block;font-size:10px;color:var(--muted)}
+    .sum-cell strong{display:block;font-family:"DIN Alternate","Bahnschrift","Microsoft YaHei",sans-serif;font-size:18px;margin-top:3px}
+    .module-card{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+    .module-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;background:#FBF9F4;border-bottom:1px solid var(--line)}
+    .module-title{display:flex;align-items:center;gap:9px;font-weight:800;font-size:13px}
+    .module-index{width:25px;height:25px;border-radius:7px;background:var(--forest);color:#D8F3EC;display:grid;place-items:center;font-size:11px;font-weight:800}
+    .module-body{padding:14px}
+    .module-score{font-family:"DIN Alternate","Bahnschrift","Microsoft YaHei",sans-serif;font-size:24px;font-weight:900;color:var(--forest)}
+    .module-score small{font-size:12px;color:#8A948E}
+    .feedback{margin-top:8px;padding:10px 11px;background:#F5F2EB;border-radius:8px;font-size:12px;color:#4E5B55;white-space:pre-wrap;word-break:break-word}
+    .module-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .inline-form{display:grid;grid-template-columns:90px 1fr auto;gap:8px;margin-top:12px;align-items:start}
+    .inline-form .input{padding:8px 10px;font-size:12px}
+    .layer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+    .layer-cell{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;text-align:center}
+    .layer-cell span{display:block;font-size:10px;color:var(--muted)}
+    .layer-cell strong{display:block;font-family:"DIN Alternate","Bahnschrift","Microsoft YaHei",sans-serif;font-size:15px;margin-top:2px}
+    .timeline{margin-top:18px}
+    .timeline h3{font-size:14px;margin-bottom:10px}
+    .timeline-item{border-left:2px solid #D9D4CA;margin-left:6px;padding:0 0 16px 16px;position:relative}
+    .timeline-item:before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--surface)}
+    .timeline-item.pending:before{background:#D08A2E}
+    .timeline-title{font-size:12px;font-weight:800;color:#33413B}
+    .timeline-meta{font-size:11px;color:var(--muted);margin:2px 0 6px}
+    .timeline-content{font-size:12px;color:#4E5B55;background:#F7F4ED;border:1px solid #E7E2D8;border-radius:8px;padding:9px 10px;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
+    .timeline-form{display:grid;grid-template-columns:80px 1fr auto;gap:7px;margin-top:8px}
+    .timeline-form .input{padding:7px 9px;font-size:12px}
+
+    /* Secondary pages */
+    .stack{display:grid;gap:16px}
+    .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .settings-grid .wide{grid-column:1/-1}
+    .form-grid{display:grid;grid-template-columns:180px 1fr;gap:12px 14px;align-items:center}
+    .form-grid label{font-size:13px;font-weight:700;color:#3D4A44}
+    .form-grid .full{grid-column:1/-1}
+    .settings-actions{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+    .submission-title{font-weight:800;color:#2C3B34;max-width:320px}
+    .submission-content{max-width:520px;color:#55625C;font-size:12px;white-space:pre-wrap;word-break:break-word}
+    details summary{cursor:pointer;color:var(--teal-d);font-size:12px;font-weight:700;list-style:none}
+    details summary::-webkit-details-marker{display:none}
+    details pre{white-space:pre-wrap;word-break:break-word;background:#F7F4ED;border:1px solid #E7E2D8;border-radius:8px;padding:10px;font-size:12px;margin-top:7px;max-height:240px;overflow:auto;font-family:"Microsoft YaHei",sans-serif}
+    .score-input{width:82px;padding:7px 8px;border:1px solid #CFCAC0;border-radius:7px;font-size:12px}
+    .feedback-input{width:190px;padding:7px 8px;border:1px solid #CFCAC0;border-radius:7px;font-size:12px}
+    .file-link{color:var(--teal-d);font-weight:700;text-decoration:none}
+    .file-link:hover{text-decoration:underline}
+
+    /* Toast */
+    .toast{position:fixed;right:24px;bottom:24px;z-index:80;display:grid;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+    .toast-item{display:flex;align-items:flex-start;gap:9px;background:var(--forest);color:#F3FAF6;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 14px;box-shadow:0 12px 30px rgba(12,24,20,.22);font-size:13px;animation:toastIn .2s ease}
+    .toast-item.error{background:#7F1D1D}.toast-item.success{background:#14532D}.toast-item .icon{margin-top:1px}
+    @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    @media (max-width:1180px){
+      .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .settings-grid{grid-template-columns:1fr}
+    }
+    @media (max-width:900px){
+      :root{--sidebar:0px}
+      .sidebar{position:static;width:100%;height:auto}
+      .brand{padding:14px 18px}.brand span{display:none}
+      .nav{display:flex;overflow:auto;padding:8px 12px 12px;gap:6px}
+      .nav-item{width:auto;white-space:nowrap;padding:9px 12px}
+      .sidebar-foot{display:none}
+      .main{margin-left:0}.topbar{position:static;padding:0 18px}.content{padding:20px 18px 44px}
+      .page-head{flex-direction:column}.actions{justify-content:flex-start}
+    }
+    @media (max-width:620px){
+      .metrics{grid-template-columns:1fr 1fr;gap:8px}.metric{padding:13px}
+      .metric-value{font-size:25px}.filters{grid-template-columns:1fr}
+      .drawer-summary{grid-template-columns:repeat(2,1fr)}
+      .inline-form,.timeline-form{grid-template-columns:1fr}
+      .form-grid{grid-template-columns:1fr}.form-grid label{margin-bottom:-7px}
+      .topbar-meta .user-chip{display:none}
+    }
+  </style>
 </head>
 <body>
 
-<div class="topbar">
-  <div class="t">🛠 教师管理后台 · AI赋能光催化分解水制氢材料设计虚拟仿真实验</div>
-  <div class="meta"><span id="who"></span><a onclick="logout()">退出登录</a></div>
-</div>
-
-<div class="loginwrap" id="loginWrap">
-  <div class="loginbox">
-    <h2>教师登录</h2>
-    <div class="sub">管理员账号 · 数据存储于校内教学服务器</div>
+<div class="login-wrap" id="loginWrap">
+  <div class="login-panel">
+    <div class="login-mark" id="loginMark"></div>
+    <h1>教师评分工作台</h1>
+    <div class="sub">AI 赋能光催化分解水制氢材料设计虚拟仿真实验</div>
     <form onsubmit="return doLogin(event)">
-      <label>用户名</label>
-      <input id="lgUser" autocomplete="username" placeholder="用户名" required>
-      <label>密码</label>
-      <input id="lgPass" type="password" autocomplete="current-password" placeholder="密码" required>
-      <button type="submit">登 录</button>
-      <div class="lmsg" id="lgMsg"></div>
+      <div class="field"><label for="lgUser">用户名</label><input class="input" id="lgUser" autocomplete="username" placeholder="请输入管理员账号" required></div>
+      <div class="field"><label for="lgPass">密码</label><input class="input" id="lgPass" type="password" autocomplete="current-password" placeholder="请输入密码" required></div>
+      <button class="btn" type="submit">登录工作台</button>
+      <div id="lgMsg" class="error-box hidden" style="margin-top:12px"></div>
     </form>
+    <div class="login-note">评分结构：预习 10 + 过程 30 + 仿真 40 + 报告 20</div>
   </div>
 </div>
 
-<div class="wrap" id="app" style="display:none">
-  <div class="tabs">
-    <button class="tab on" id="tb-students" onclick="show('students')">👥 学生管理</button>
-    <button class="tab" id="tb-searches" onclick="show('searches')">🔍 检索记录</button>
-    <button class="tab" id="tb-subs" onclick="show('subs')">📄 提交与打分</button>
-    <button class="tab" id="tb-grades" onclick="show('grades')">📊 成绩总览</button>
-    <button class="tab" id="tb-pass" onclick="show('pass')">🔑 修改密码</button>
-  </div>
-  <div id="view"></div>
+<div class="shell hidden" id="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge" id="brandBadge"></div>
+      <div><strong>材料计算物理</strong><span>虚拟仿真实验 · 教师端</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot">评分口径 10 / 30 / 40 / 20<br>数据变更实时同步到学生端</div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topTitle">评分工作台</div>
+      <div class="topbar-meta">
+        <div class="user-chip"><span class="avatar">A</span><span>admin</span></div>
+        <button class="linkbtn" onclick="logout()" id="logoutBtn">退出登录</button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
 </div>
+
+<div class="overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div><h2 id="drawerTitle">学生详情</h2><p id="drawerSub"></p></div>
+    <button class="icon-btn" onclick="closeDrawer()" id="drawerClose" aria-label="关闭"></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<div class="toast" id="toast"></div>
 
 <script>
 var TOKEN = sessionStorage.getItem('admin_token') || '';
-function dlSub(id, name){
-  fetch('/api/download?id=' + id + '&t=' + encodeURIComponent(TOKEN))
-    .then(function(r){ return r.blob(); })
-    .then(function(b){
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
-      a.download = name || ('attachment_' + id);
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
-    })
-    .catch(function(e){ alert('下载失败：' + e); });
+var STATE = {
+  view:'grades', grades:[], submissions:[], students:[], searches:[],
+  gradeFilter:{q:'',status:'all',module:'all',sort:'pending'},
+  subFilter:{q:'',kind:'all',status:'all'}, selected:new Set(), drawerSid:''
+};
+var NAV = [
+  {id:'grades',label:'评分工作台',icon:'grid'},
+  {id:'subs',label:'提交与打分',icon:'clipboard'},
+  {id:'students',label:'学生管理',icon:'users'},
+  {id:'searches',label:'检索记录',icon:'search'},
+  {id:'settings',label:'系统设置',icon:'settings'}
+];
+var ICONS = {
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  clipboard:'<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 11h8M8 15h8M8 19h5"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  settings:'<path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21H9.6v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.5-1H3v-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.5V3h4v.1A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.14.6.68 1 1.3 1H21v4h-.09c-.62 0-1.16.4-1.3 1Z"/>',
+  refresh:'<path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.55-2.6L20 8M4 16l2.35 1.6A7 7 0 0 0 17.9 15"/>',
+  download:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  sparkles:'<path d="m12 3 1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2L12 3Z"/><path d="m5 14 .8 2.2L8 17l-2.2.8L5 20l-.8-2.2L2 17l2.2-.8L5 14ZM19 13l.6 1.4L21 15l-1.4.6L19 17l-.6-1.4L17 15l1.4-.6L19 13Z"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chevron:'<path d="m9 18 6-6-6-6"/>',
+  save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  chart:'<path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V7M16 15v-6"/>',
+  filter:'<path d="M4 5h16M7 12h10M10 19h4"/>',
+  alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
+  flask:'<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/>'
+};
+function icon(name,cls){
+  return '<svg class="icon '+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.grid)+'</svg>';
 }
-function api(path, data, cb){
-  fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(data || {})})
-    .then(function(r){ return r.json(); }).then(cb)
-    .catch(function(){ cb({ok:false, msg:'服务器连接失败'}); });
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function fmtScore(s){return (s===null||s===undefined||s==='')?'—':s;}
+function isScore(v){return v!==null&&v!==undefined&&v!==''&&isFinite(Number(v));}
+function toast(msg,type){
+  var box=document.getElementById('toast');
+  var el=document.createElement('div');
+  el.className='toast-item '+(type||'');
+  el.innerHTML=icon(type==='error'?'alert':(type==='success'?'check':'check'))+'<span>'+esc(msg)+'</span>';
+  box.appendChild(el);
+  setTimeout(function(){el.style.opacity='0';el.style.transform='translateY(6px)';setTimeout(function(){el.remove();},180);},3600);
 }
-function esc(s){
-  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function apiP(path,data,timeout){
+  return new Promise(function(resolve){
+    api(path,data,resolve,timeout||120000);
+  });
 }
-function fmtScore(s){ return (s === null || s === undefined || s === '') ? '—' : s; }
+function api(path,data,cb,timeout){
+  fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})})
+    .then(function(r){return r.json();}).then(cb)
+    .catch(function(){cb({ok:false,msg:'服务器连接失败'});});
+}
+function dlSub(id,name){
+  fetch('/api/download?id='+id+'&t='+encodeURIComponent(TOKEN))
+    .then(function(r){return r.blob();})
+    .then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name||('attachment_'+id);document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},3000);})
+    .catch(function(e){toast('下载失败：'+e,'error');});
+}
 
-/* ---------- login ---------- */
+/* Login and shell */
 function doLogin(ev){
   ev.preventDefault();
-  var u = document.getElementById('lgUser').value.trim();
-  var p = document.getElementById('lgPass').value;
-  api('/api/admin/login', {username:u, pass:p}, function(res){
-    if(res.ok){
-      TOKEN = res.token;
-      sessionStorage.setItem('admin_token', TOKEN);
-      enter();
-    }else{
-      document.getElementById('lgMsg').textContent = res.msg || '登录失败';
-    }
+  var u=document.getElementById('lgUser').value.trim(),p=document.getElementById('lgPass').value;
+  var msg=document.getElementById('lgMsg');msg.classList.add('hidden');
+  api('/api/admin/login',{username:u,pass:p},function(res){
+    if(res.ok){TOKEN=res.token;sessionStorage.setItem('admin_token',TOKEN);enter();}
+    else{msg.textContent=res.msg||'登录失败';msg.classList.remove('hidden');}
   });
   return false;
 }
-function logout(){
-  TOKEN = ''; sessionStorage.removeItem('admin_token');
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('loginWrap').style.display = '';
-  document.getElementById('who').textContent = '';
-}
+function logout(){TOKEN='';sessionStorage.removeItem('admin_token');document.getElementById('shell').classList.add('hidden');document.getElementById('loginWrap').classList.remove('hidden');}
 function enter(){
-  document.getElementById('loginWrap').style.display = 'none';
-  document.getElementById('app').style.display = '';
-  document.getElementById('who').textContent = '👤 admin';
-  show('students');
+  document.getElementById('loginWrap').classList.add('hidden');
+  document.getElementById('shell').classList.remove('hidden');
+  renderNav();setView('grades');
+}
+function renderNav(){
+  document.getElementById('nav').innerHTML=NAV.map(function(n){return '<button class="nav-item '+(STATE.view===n.id?'on':'')+'" onclick="setView(\''+n.id+'\')">'+icon(n.icon)+'<span>'+n.label+'</span></button>';}).join('');
+}
+function setView(name){
+  STATE.view=name;renderNav();
+  document.getElementById('topTitle').textContent=(NAV.find(function(n){return n.id===name;})||{}).label||'教师工作台';
+  if(name==='grades')renderGrades();
+  else if(name==='subs')renderSubs();
+  else if(name==='students')renderStudents();
+  else if(name==='searches')renderSearches();
+  else if(name==='settings')renderSettings();
+}
+function pageHead(title,desc,actions){
+  return '<div class="page-head"><div><h1>'+title+'</h1><p>'+desc+'</p></div><div class="actions">'+(actions||'')+'</div></div>';
 }
 
-/* ---------- view switch ---------- */
-var RENDER = {
-  students: renderStudents,
-  searches: renderSearches,
-  subs: renderSubs,
-  grades: renderGrades,
-  pass: renderPass
-};
-function show(name){
-  ['students','searches','subs','grades','pass'].forEach(function(k){
-    var tb = document.getElementById('tb-' + k);
-    if(tb) tb.className = (k === name) ? 'tab on' : 'tab';
+/* Grades workbench */
+function gradeMissing(g){
+  var out=[];if(!isScore(g.quiz))out.push('quiz');if(!isScore(g.research))out.push('research');if(!isScore(g.experiment))out.push('experiment');if(!isScore(g.report))out.push('report');return out;
+}
+function gradeTotal(g){return [g.quiz,g.research,g.experiment,g.report].reduce(function(a,v){return a+(isScore(v)?Number(v):0);},0);}
+function gradeComplete(g){return gradeMissing(g).length===0;}
+function filteredGrades(){
+  var f=STATE.gradeFilter,q=f.q.toLowerCase();
+  var rows=STATE.grades.filter(function(g){
+    if(q&&!(String(g.name).toLowerCase().includes(q)||String(g.sid).toLowerCase().includes(q)))return false;
+    var miss=gradeMissing(g);
+    if(f.status==='pending'&&!miss.length)return false;
+    if(f.status==='complete'&&miss.length)return false;
+    if(f.module!=='all'&&miss.indexOf(f.module)<0)return false;
+    return true;
   });
-  RENDER[name]();
+  rows.sort(function(a,b){
+    if(f.sort==='total_desc')return gradeTotal(b)-gradeTotal(a);
+    if(f.sort==='total_asc')return gradeTotal(a)-gradeTotal(b);
+    if(f.sort==='name')return String(a.name).localeCompare(String(b.name),'zh-CN');
+    var ma=gradeMissing(a).length,mb=gradeMissing(b).length;
+    if(ma!==mb)return mb-ma;
+    return String(a.sid).localeCompare(String(b.sid));
+  });
+  return rows;
+}
+function renderGrades(){
+  var html=pageHead('评分工作台','集中查看待评模块、AI 评分进度与最终成绩；点击学生行可打开详情抽屉进行复核或手动覆盖。',
+    '<button class="btn secondary" onclick="exportCsv()">'+icon('download')+'导出 CSV</button><button class="btn" onclick="loadGrades()">'+icon('refresh')+'刷新数据</button>');
+  html+='<div class="metrics" id="metrics"></div>';
+  html+='<div class="batchbar hidden" id="batchBar"><div>已选择 <strong id="batchCount">0</strong> 名学生</div><div class="actions"><button class="btn small secondary" onclick="clearSelection()">清除选择</button><button class="btn small" id="batchAiBtn" onclick="batchAiScore()">'+icon('sparkles')+'批量 AI 评分</button></div></div>';
+  html+='<section class="card"><div class="filters">'+
+    '<div class="filter-field">'+icon('search')+'<input id="gq" placeholder="搜索姓名或学号" value="'+esc(STATE.gradeFilter.q)+'"></div>'+
+    '<div class="filter-field"><select id="gstatus"><option value="all">全部评分状态</option><option value="pending">有待评模块</option><option value="complete">已评齐</option></select></div>'+
+    '<div class="filter-field"><select id="gmodule"><option value="all">全部模块</option><option value="quiz">预习测验未评</option><option value="research">过程提交未评</option><option value="experiment">仿真实验台未评</option><option value="report">报告与反思未评</option></select></div>'+
+    '<div class="filter-field"><select id="gsort"><option value="pending">待评优先</option><option value="total_desc">总分从高到低</option><option value="total_asc">总分从低到高</option><option value="name">按姓名排序</option></select></div>'+
+    '</div><div class="table-wrap" id="gradeBox"><div class="loading">正在加载成绩数据…</div></div></section>';
+  html+='<p class="hint" style="margin-top:10px">评分规则：预习测验 10 分（自动）＋过程提交 30 分（AI）＋仿真实验台 40 分（①10＋②③④折30）＋报告与反思 20 分（AI 自动，教师可覆盖）。</p>';
+  document.getElementById('content').innerHTML=html;
+  document.getElementById('gstatus').value=STATE.gradeFilter.status;
+  document.getElementById('gmodule').value=STATE.gradeFilter.module;
+  document.getElementById('gsort').value=STATE.gradeFilter.sort;
+  ['gq','gstatus','gmodule','gsort'].forEach(function(id){document.getElementById(id).addEventListener(id==='gq'?'input':'change',function(){STATE.gradeFilter.q=document.getElementById('gq').value;STATE.gradeFilter.status=document.getElementById('gstatus').value;STATE.gradeFilter.module=document.getElementById('gmodule').value;STATE.gradeFilter.sort=document.getElementById('gsort').value;renderGradeTable();});});
+  loadGrades();
+}
+function loadGrades(){
+  return new Promise(function(resolve){
+    var box=document.getElementById('gradeBox');if(box)box.innerHTML='<div class="loading">正在加载成绩数据…</div>';
+    api('/api/admin/grades',{token:TOKEN},function(res){
+      if(!res.ok){if(box)box.innerHTML='<div class="error-box">'+esc(res.msg||'加载失败')+'</div>';resolve(res);return;}
+      STATE.grades=res.grades||[];renderMetrics();renderGradeTable();resolve(res);
+    });
+  });
+}
+function renderMetrics(){
+  var box=document.getElementById('metrics');if(!box)return;
+  var total=STATE.grades.length;
+  var pending=STATE.grades.reduce(function(a,g){return a+gradeMissing(g).length;},0);
+  var complete=STATE.grades.filter(gradeComplete);
+  var avg=complete.length?complete.reduce(function(a,g){return a+gradeTotal(g);},0)/complete.length:0;
+  var rate=total?Math.round(complete.length/total*100):0;
+  box.innerHTML=
+    '<div class="card metric"><div class="metric-label">'+icon('users','sm')+'学生总数</div><div class="metric-value">'+total+'</div><div class="metric-note">含实验空间账号</div></div>'+
+    '<div class="card metric warn"><div class="metric-label">'+icon('clock','sm')+'待评模块</div><div class="metric-value">'+pending+'</div><div class="metric-note">按四个成绩模块计数</div></div>'+
+    '<div class="card metric accent"><div class="metric-label">'+icon('chart','sm')+'已完成学生平均分</div><div class="metric-value">'+(complete.length?avg.toFixed(1):'—')+'</div><div class="metric-note">仅统计四项全部评齐的学生</div></div>'+
+    '<div class="card metric"><div class="metric-label">'+icon('check','sm')+'评分完成率</div><div class="metric-value">'+rate+'<small style="font-size:14px">%</small></div><div class="metric-note">'+complete.length+' / '+total+' 名学生已评齐</div></div>';
+}
+function scoreCell(val,max,fb,type){
+  var pct=isScore(val)?Math.max(0,Math.min(100,Number(val)/max*100)):0;
+  var tag=!isScore(val)?'<span class="tag amber">待评</span>':(type==='auto'?'<span class="tag green">自动</span>':(type==='override'?'<span class="tag teal">已覆盖</span>':'<span class="tag green">已评分</span>'));
+  return '<div class="score-main">'+fmtScore(val)+'<small>/ '+max+'</small></div><div class="score-bar '+(!isScore(val)?'gray':(type==='override'?'amber':''))+'"><i style="width:'+pct+'%"></i></div><div style="margin-top:5px">'+tag+'</div>'+(fb?'<div class="hint" title="'+esc(fb)+'" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fb)+'</div>':'');
+}
+function renderGradeTable(){
+  var box=document.getElementById('gradeBox');if(!box)return;
+  var rows=filteredGrades();
+  if(!rows.length){box.innerHTML='<div class="empty">'+icon('filter')+'<div>没有符合当前筛选条件的学生</div></div>';updateBatchBar();return;}
+  var html='<table><thead><tr><th style="width:38px"><input class="checkbox" type="checkbox" id="checkAll" onchange="toggleSelectAll(this.checked)"></th><th>学生</th><th>预习测验<br>/10（自动）</th><th>过程提交<br>/30（AI）</th><th>仿真实验台<br>/40（①10＋②③④折30·自动）</th><th>报告与反思<br>/20（AI自动·可覆盖）</th><th>总分<br>/100</th><th style="text-align:right">操作</th></tr></thead><tbody>';
+  html+=rows.map(function(g){
+    var total=gradeTotal(g),done=gradeComplete(g),miss=gradeMissing(g);
+    var rptAuto=g.report_fb&&String(g.report_fb).indexOf('[AI自动评分]')===0;
+    return '<tr>'+
+      '<td><input class="checkbox" type="checkbox" '+(STATE.selected.has(g.sid)?'checked':'')+' onchange="toggleSelect(\''+esc(g.sid)+'\',this.checked)"></td>'+
+      '<td><div class="student-cell"><div class="student-avatar">'+esc(String(g.name||g.sid).slice(0,1))+'</div><div><strong>'+esc(g.name||'未命名')+'</strong><span>'+esc(g.sid)+(g.ilab?' · 实验空间':'')+'</span></div></div></td>'+
+      '<td>'+scoreCell(g.quiz,10,null,'auto')+'</td>'+
+      '<td>'+scoreCell(g.research,30,g.research_fb,'ai')+'</td>'+
+      '<td>'+scoreCell(g.experiment,40,g.experiment_fb,g.experiment_auto?'auto':'override')+'</td>'+
+      '<td>'+scoreCell(g.report,20,g.report_fb,rptAuto?'ai':'override')+'</td>'+
+      '<td><div class="total-cell">'+(done?total.toFixed(1):'—')+' <small>/100</small></div><div style="margin-top:4px">'+(done?'<span class="tag green">已评齐</span>':'<span class="tag amber">待评 '+miss.length+' 项</span>')+'</div></td>'+
+      '<td><div class="row-actions"><button class="btn small secondary" onclick="openDrawer(\''+esc(g.sid)+'\')">详情'+icon('chevron')+'</button></div></td></tr>';
+  }).join('');
+  html+='</tbody></table>';
+  box.innerHTML=html;
+  var all=document.getElementById('checkAll');if(all)all.checked=rows.length>0&&rows.every(function(g){return STATE.selected.has(g.sid);});
+  updateBatchBar();
+}
+function toggleSelect(sid,on){if(on)STATE.selected.add(sid);else STATE.selected.delete(sid);renderGradeTable();}
+function toggleSelectAll(on){filteredGrades().forEach(function(g){if(on)STATE.selected.add(g.sid);else STATE.selected.delete(g.sid);});renderGradeTable();}
+function clearSelection(){STATE.selected.clear();renderGradeTable();}
+function updateBatchBar(){var bar=document.getElementById('batchBar');if(!bar)return;bar.classList.toggle('hidden',STATE.selected.size===0);document.getElementById('batchCount').textContent=STATE.selected.size;}
+async function batchAiScore(){
+  var sids=Array.from(STATE.selected);
+  if(!sids.length)return;
+  if(!confirm('将为已选学生中“过程提交”和“报告与反思”尚未评分的模块执行 AI 评分。已有分数不会被覆盖，是否继续？'))return;
+  var btn=document.getElementById('batchAiBtn'),old=btn.innerHTML;btn.disabled=true;
+  var done=0,failed=0;
+  for(var i=0;i<sids.length;i++){
+    var sid=sids[i],g=STATE.grades.find(function(x){return x.sid===sid;});
+    btn.innerHTML=icon('refresh')+'评分中 '+(i+1)+' / '+sids.length;
+    if(!g)continue;
+    var cats=[];if(!isScore(g.research))cats.push('research');if(!isScore(g.report))cats.push('report');
+    for(var j=0;j<cats.length;j++){
+      var r=await apiP('/api/admin/autoscore',{token:TOKEN,sid:sid,category:cats[j]},180000);
+      if(r.ok)done++;else failed++;
+    }
+  }
+  btn.innerHTML=old;btn.disabled=false;STATE.selected.clear();
+  await loadGrades();
+  toast('批量评分完成：成功 '+done+' 项'+(failed?'，失败 '+failed+' 项':''),failed?'error':'success');
+}
+function exportCsv(){
+  var rows=filteredGrades();if(!rows.length){toast('当前没有可导出的成绩','error');return;}
+  var head=['学号','姓名','预习测验/10','过程提交/30','仿真实验台/40','报告与反思/20','总分/100','状态'];
+  var lines=[head.join(',')];
+  rows.forEach(function(g){lines.push([g.sid,g.name,g.quiz,g.research,g.experiment,g.report,gradeComplete(g)?gradeTotal(g).toFixed(1):'',gradeComplete(g)?'已评齐':'待评'].map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}).join(','));});
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vlabmat_grades_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},3000);
 }
 
-/* ---------- 学生管理 ---------- */
-function renderStudents(){
-  var v = document.getElementById('view');
-  v.innerHTML = '<div class="card"><h3>注册学生</h3>' +
-    '<div class="toolbar"><button class="btn" onclick="loadStudents()">↻ 刷新</button>' +
-    '<span class="hint">可重置学生密码、删除违规账号（删除将同时清除其检索与提交记录）</span></div>' +
-    '<div id="stuBox"><div class="empty">加载中…</div></div></div>';
-  loadStudents();
-}
-function loadStudents(){
-  api('/api/admin/students', {token: TOKEN}, function(res){
-    var box = document.getElementById('stuBox');
-    if(!box) return;
-    if(!res.ok){ box.innerHTML = '<div class="errmsg">' + esc(res.msg) + '</div>'; return; }
-    if(!res.students.length){ box.innerHTML = '<div class="empty">暂无注册学生</div>'; return; }
-    var rows = res.students.map(function(s){
-      return '<tr><td><b>' + esc(s.sid) + '</b></td><td>' + esc(s.name) + '</td>' +
-        '<td>' + esc(s.created_at || '—') + '</td><td>' + esc(s.last_login || '—') + '</td>' +
-        '<td class="num">' + s.subs + '</td><td class="num">' + s.searches + '</td>' +
-        '<td><button class="btn mini gold" onclick="resetPass(\'' + esc(s.sid) + '\')">重置密码</button> ' +
-        '<button class="btn mini red" onclick="delStudent(\'' + esc(s.sid) + '\',\'' + esc(s.name) + '\')">删除</button></td></tr>';
-    }).join('');
-    box.innerHTML = '<table><tr><th>学号/工号</th><th>姓名</th><th>注册时间</th><th>最近登录</th>' +
-      '<th>提交数</th><th>检索数</th><th>操作</th></tr>' + rows + '</table>';
+/* Drawer */
+function openDrawer(sid){
+  STATE.drawerSid=sid;var g=STATE.grades.find(function(x){return x.sid===sid;});
+  document.getElementById('drawerTitle').textContent=g?(g.name||sid):'学生详情';
+  document.getElementById('drawerSub').textContent=sid+(g&&g.ilab?' · 实验空间账号':'');
+  document.getElementById('drawerBody').innerHTML='<div class="loading">正在加载学生提交记录…</div>';
+  document.getElementById('drawer').classList.add('on');document.getElementById('drawerOverlay').classList.add('on');document.getElementById('drawer').setAttribute('aria-hidden','false');
+  api('/api/admin/submissions',{token:TOKEN},function(res){
+    if(STATE.drawerSid!==sid)return;
+    STATE.submissions=res.ok?(res.submissions||[]):[];
+    renderDrawer(g,STATE.submissions.filter(function(s){return s.sid===sid;}));
   });
 }
-function resetPass(sid){
-  var np = prompt('为 [' + sid + '] 设置新密码（至少 4 位）：');
-  if(!np) return;
-  api('/api/admin/reset_pass', {token: TOKEN, sid: sid, newpass: np}, function(res){
-    alert(res.ok ? '✓ 密码已重置' : (res.msg || '操作失败'));
+function closeDrawer(){STATE.drawerSid='';document.getElementById('drawer').classList.remove('on');document.getElementById('drawerOverlay').classList.remove('on');document.getElementById('drawer').setAttribute('aria-hidden','true');}
+function renderDrawer(g,subs){
+  if(!g){document.getElementById('drawerBody').innerHTML='<div class="error-box">未找到该学生成绩记录</div>';return;}
+  var miss=gradeMissing(g),total=gradeTotal(g),done=!miss.length;
+  var rptAuto=g.report_fb&&String(g.report_fb).indexOf('[AI自动评分]')===0;
+  var html='<div class="drawer-summary">'+
+    '<div class="sum-cell"><span>预习测验</span><strong>'+fmtScore(g.quiz)+' / 10</strong></div>'+
+    '<div class="sum-cell"><span>过程提交</span><strong>'+fmtScore(g.research)+' / 30</strong></div>'+
+    '<div class="sum-cell"><span>仿真实验台</span><strong>'+fmtScore(g.experiment)+' / 40</strong></div>'+
+    '<div class="sum-cell"><span>报告与反思</span><strong>'+fmtScore(g.report)+' / 20</strong></div></div>';
+  html+='<div class="card" style="padding:14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div class="hint">当前总分</div><div class="num" style="font-size:28px;font-weight:900">'+(done?total.toFixed(1):'—')+' <small style="font-size:12px;color:var(--muted)">/ 100</small></div></div><div>'+(done?'<span class="tag green">已评齐</span>':'<span class="tag amber">待评 '+miss.length+' 项</span>')+'</div></div>';
+
+  html+='<section class="module-card"><div class="module-top"><div class="module-title"><span class="module-index">01</span>过程提交 · 30 分</div><span class="tag '+(isScore(g.research)?'green':'amber')+'">'+(isScore(g.research)?'AI 已评分':'待评分')+'</span></div><div class="module-body"><div class="module-score">'+fmtScore(g.research)+' <small>/ 30</small></div>'+(g.research_fb?'<div class="feedback">'+esc(g.research_fb)+'</div>':'<div class="hint">AI 根据文献调研与方案设计提交评分，多次提交以最好一次为准。</div>')+'<div class="module-actions"><button class="btn small" onclick="aiScore(\''+esc(g.sid)+'\',\'research\',this)">'+icon('sparkles')+'AI 打分 / 复核</button></div></div></section>';
+
+  html+='<section class="module-card"><div class="module-top"><div class="module-title"><span class="module-index">02</span>仿真实验台 · 40 分</div><span class="tag '+(g.experiment===null?'amber':'teal')+'">'+(g.experiment===null?'未评':(g.experiment_auto?'自动折算':'已覆盖'))+'</span></div><div class="module-body"><div class="module-score">'+fmtScore(g.experiment)+' <small>/ 40</small></div><div class="layer-grid">'+
+    '<div class="layer-cell"><span>① 结构建模</span><strong>'+fmtScore(g.sim1)+' / 10</strong></div>'+
+    '<div class="layer-cell"><span>② 计算方法</span><strong>'+fmtScore(g.sim2)+' / 40</strong></div>'+
+    '<div class="layer-cell"><span>③ 结果分析</span><strong>'+fmtScore(g.sim3)+' / 30</strong></div>'+
+    '<div class="layer-cell"><span>④ 复合调控</span><strong>'+fmtScore(g.sim4)+' / 30</strong></div></div>'+
+    (g.experiment_fb?'<div class="feedback">'+esc(g.experiment_fb)+'</div>':'<div class="hint" style="margin-top:8px">①取教师批阅分，②③④按前台自动分合计×0.3 折算。</div>')+
+    '<div class="module-actions"><button class="btn small" onclick="aiScore(\''+esc(g.sid)+'\',\'experiment\',this)">'+icon('sparkles')+'AI 复核</button>'+(g.experiment_auto?'':'<button class="btn small secondary" onclick="aiScore(\''+esc(g.sid)+'\',\'experiment_reset\',this)">'+icon('refresh')+'恢复自动</button>')+'</div></div></section>';
+
+  html+='<section class="module-card"><div class="module-top"><div class="module-title"><span class="module-index">03</span>报告与反思 · 20 分</div><span class="tag '+(isScore(g.report)?(rptAuto?'green':'teal'):'amber')+'">'+(isScore(g.report)?(rptAuto?'AI 自动评分':'教师覆盖'):'待评分')+'</span></div><div class="module-body"><div class="module-score">'+fmtScore(g.report)+' <small>/ 20</small></div>'+(g.report_fb?'<div class="feedback">'+esc(g.report_fb)+'</div>':'')+
+    '<div class="inline-form"><input class="input" id="rpt-'+esc(g.sid)+'" type="number" min="0" max="20" step="0.5" value="'+(g.report===null?'':g.report)+'" placeholder="0~20"><input class="input" id="rptfb-'+esc(g.sid)+'" value="'+esc(g.report_fb||'')+'" placeholder="教师评语（可空）"><button class="btn small" onclick="saveReport(\''+esc(g.sid)+'\')">'+icon('save')+'保存</button></div>'+
+    '<div class="module-actions"><button class="btn small secondary" onclick="aiScore(\''+esc(g.sid)+'\',\'report\',this)">'+icon('sparkles')+'AI 评分 / 复核</button></div></div></section>';
+
+  html+='<div class="timeline"><h3>提交记录（'+subs.length+'）</h3>';
+  if(!subs.length)html+='<div class="empty">该生暂无提交记录</div>';
+  html+=subs.map(function(s){
+    var pending=s.score===null||s.score===undefined;
+    var att=s.file_name?'<a class="file-link" href="javascript:void(0)" onclick="dlSub('+s.id+',\''+esc(s.file_name).replace(/'/g,'')+'\')">下载附件 · '+esc(s.file_name)+'</a>':'';
+    var form=s.kind==='结构建模'?'<div class="timeline-form"><input class="input" id="sub-score-'+s.id+'" type="number" min="0" max="10" step="0.5" value="'+(pending?'':s.score)+'" placeholder="0~10"><input class="input" id="sub-fb-'+s.id+'" value="'+esc(s.feedback||'')+'" placeholder="结构建模评语"><button class="btn small" onclick="saveSubmissionScore('+s.id+')">保存</button></div>':'';
+    return '<div class="timeline-item '+(pending?'pending':'')+'"><div class="timeline-title">'+esc(s.title)+'</div><div class="timeline-meta">'+esc(s.created_at)+' · '+esc(s.kind)+' · '+esc(s.step||'')+' · '+(pending?'<span class="tag amber">待批阅</span>':'<span class="tag green">'+fmtScore(s.score)+' 分</span>')+'</div><div class="timeline-content">'+esc(s.content||'（无正文，见附件）')+'</div>'+(att?'<div style="margin-top:6px">'+att+'</div>':'')+form+'</div>';
+  }).join('');
+  html+='</div>';
+  document.getElementById('drawerBody').innerHTML=html;
+}
+async function aiScore(sid,cat,btn){
+  var old=btn.innerHTML;btn.disabled=true;btn.innerHTML=icon('refresh')+'处理中…';
+  var r=await apiP('/api/admin/autoscore',{token:TOKEN,sid:sid,category:cat},180000);
+  btn.disabled=false;btn.innerHTML=old;
+  if(!r.ok){toast('AI 处理失败：'+(r.msg||''),'error');return;}
+  toast(cat==='experiment_reset'?'已恢复仿真实验台自动折算':(cat==='report'?'报告 AI 评分完成':(cat==='research'?'过程提交 AI 评分完成':'仿真实验台 AI 复核完成')),'success');
+  await loadGrades();
+  if(STATE.drawerSid===sid){var g=STATE.grades.find(function(x){return x.sid===sid;});var subs=STATE.submissions.filter(function(s){return s.sid===sid;});renderDrawer(g,subs);}
+}
+function saveReport(sid){
+  var sc=document.getElementById('rpt-'+sid).value,fb=document.getElementById('rptfb-'+sid).value;
+  if(sc===''){toast('请先填写报告得分（0~20）','error');return;}
+  api('/api/admin/report_score',{token:TOKEN,sid:sid,score:sc,feedback:fb},function(res){
+    if(!res.ok){toast('保存失败：'+(res.msg||''),'error');return;}
+    toast('报告分已保存','success');
+    loadGrades().then(function(){var g=STATE.grades.find(function(x){return x.sid===sid;});if(g&&STATE.drawerSid===sid)renderDrawer(g,STATE.submissions.filter(function(s){return s.sid===sid;}));});
   });
 }
-function delStudent(sid, name){
-  if(!confirm('确认删除学生 [' + name + ' ' + sid + '] ？其全部检索与提交记录将一并删除，且不可恢复。')) return;
-  if(!confirm('再次确认：删除操作不可恢复！')) return;
-  api('/api/admin/delete_student', {token: TOKEN, sid: sid}, function(res){
-    if(res.ok){ loadStudents(); } else { alert(res.msg || '操作失败'); }
-  });
+function saveSubmissionScore(id){
+  var sc=document.getElementById('sub-score-'+id).value,fb=document.getElementById('sub-fb-'+id).value;
+  api('/api/admin/score',{token:TOKEN,id:id,score:sc,feedback:fb},function(res){if(!res.ok){toast('保存失败：'+(res.msg||''),'error');return;}toast('结构建模分已保存','success');loadGrades();if(STATE.drawerSid)openDrawer(STATE.drawerSid);});
 }
 
-/* ---------- 检索记录 ---------- */
-var searchFilter = '';
-function renderSearches(){
-  var v = document.getElementById('view');
-  v.innerHTML = '<div class="card"><h3>学生检索记录（深度模式使用 + 关键词记录）</h3>' +
-    '<div class="toolbar"><input id="fSid" placeholder="按学号筛选（留空=全部）" value="' + esc(searchFilter) + '">' +
-    '<button class="btn" onclick="loadSearches()">查询</button>' +
-    '<button class="btn gray" onclick="document.getElementById(\'fSid\').value=\'\';searchFilter=\'\';loadSearches()">重置</button></div>' +
-    '<div id="seaBox"><div class="empty">加载中…</div></div></div>';
-  loadSearches();
-}
-function loadSearches(){
-  searchFilter = (document.getElementById('fSid').value || '').trim();
-  api('/api/admin/searches', {token: TOKEN, sid: searchFilter}, function(res){
-    var box = document.getElementById('seaBox');
-    if(!box) return;
-    if(!res.ok){ box.innerHTML = '<div class="errmsg">' + esc(res.msg) + '</div>'; return; }
-    if(!res.searches.length){ box.innerHTML = '<div class="empty">暂无检索记录</div>'; return; }
-    var modeName = {deep:'深度模式', deep_open:'打开深度模式', keyword:'关键词记录'};
-    var rows = res.searches.map(function(s){
-      return '<tr><td style="white-space:nowrap">' + esc(s.created_at) + '</td>' +
-        '<td><b>' + esc(s.sid) + '</b></td><td>' + esc(s.name || '—') + '</td>' +
-        '<td>' + esc(s.keywords) + '</td><td>' + (modeName[s.mode] || esc(s.mode)) + '</td></tr>';
-    }).join('');
-    box.innerHTML = '<table><tr><th>时间</th><th>学号/工号</th><th>姓名</th><th>关键词 / 事件</th><th>来源</th></tr>' +
-      rows + '</table><div class="hint">最多显示最近 500 条。</div>';
-  });
-}
-
-/* ---------- 提交与打分 ---------- */
+/* Submissions */
 function renderSubs(){
-  var v = document.getElementById('view');
-  v.innerHTML = '<div class="card"><h3>学生提交结果 · 打分</h3>' +
-    '<div class="toolbar"><button class="btn" onclick="loadSubs()">↻ 刷新</button>' +
-    '<span class="hint">未批阅的排在最前；填写得分与评语后点"保存"即可发布成绩（学生端立即可见）</span></div>' +
-    '<div id="subBox"><div class="empty">加载中…</div></div></div>';
+  var html=pageHead('提交与打分','查看学生各阶段提交，重点完成①结构建模的教师批阅；报告与反思建议在评分工作台中统一处理。','<button class="btn secondary" onclick="loadSubs()">'+icon('refresh')+'刷新提交</button>');
+  html+='<section class="card"><div class="filters" style="grid-template-columns:minmax(220px,1.4fr) repeat(2,minmax(150px,.7fr))">'+
+    '<div class="filter-field">'+icon('search')+'<input id="sq" placeholder="搜索学生、标题或内容" value="'+esc(STATE.subFilter.q)+'"></div>'+
+    '<div class="filter-field"><select id="skind"><option value="all">全部提交类型</option><option value="结构建模">结构建模</option><option value="调研摘要">调研摘要</option><option value="阶段性成果">阶段性成果</option><option value="计算报告">计算报告</option><option value="实验反思">实验反思</option><option value="预习成绩">预习成绩</option></select></div>'+
+    '<div class="filter-field"><select id="sstatus"><option value="all">全部状态</option><option value="pending">待批阅</option><option value="scored">已批阅</option></select></div></div>'+
+    '<div class="table-wrap" id="subBox"><div class="loading">正在加载提交记录…</div></div></section>';
+  document.getElementById('content').innerHTML=html;
+  document.getElementById('skind').value=STATE.subFilter.kind;document.getElementById('sstatus').value=STATE.subFilter.status;
+  ['sq','skind','sstatus'].forEach(function(id){document.getElementById(id).addEventListener(id==='sq'?'input':'change',function(){STATE.subFilter.q=document.getElementById('sq').value;STATE.subFilter.kind=document.getElementById('skind').value;STATE.subFilter.status=document.getElementById('sstatus').value;renderSubTable();});});
   loadSubs();
 }
 function loadSubs(){
-  api('/api/admin/submissions', {token: TOKEN}, function(res){
-    var box = document.getElementById('subBox');
-    if(!box) return;
-    if(!res.ok){ box.innerHTML = '<div class="errmsg">' + esc(res.msg) + '</div>'; return; }
-    if(!res.submissions.length){ box.innerHTML = '<div class="empty">暂无学生提交</div>'; return; }
-    var rows = res.submissions.map(function(s){
-      var scored = (s.score !== null && s.score !== undefined && s.score !== '');
-      var tag = scored ? '<span class="tag done">已批阅</span>' : '<span class="tag pend">待批阅</span>';
-      var att = s.file_name
-        ? '<a href="javascript:void(0)" onclick="dlSub(' + s.id + ',\'' + esc(s.file_name).replace(/'/g,"\\'") + '\')" style="color:var(--blue)">📎 下载</a><br><span class="hint">' + esc(s.file_name) +
-          (s.file_size ? ' · ' + (s.file_size >= 1048576
-            ? (s.file_size/1048576).toFixed(1) + ' MB'
-            : Math.round(s.file_size/1024) + ' KB') : '') + '</span>'
-        : '—';
-      return '<tr>' +
-        '<td style="white-space:nowrap">' + esc(s.created_at) + '</td>' +
-        '<td><b>' + esc(s.sid) + '</b><br>' + esc(s.name || '—') + '</td>' +
-        '<td>' + esc(s.kind) + (s.kind === '结构建模' ? ' <span class="hint">（满分 10 · 计入仿真台①）</span>' : '') + '<br><span class="hint">' + esc(s.step || '') + '</span></td>' +
-        '<td><b>' + esc(s.title) + '</b><br><details><summary>查看内容</summary>' +
-        '<pre>' + esc(s.content || '（无正文，见附件）') + '</pre></details></td>' +
-        '<td>' + att + '</td>' +
-        '<td>' + tag + '<br><span style="font-weight:700;color:' + (scored ? '#c9a227' : '#9aa7b6') + '">' +
-        fmtScore(s.score) + '</span></td>' +
-        '<td><input class="scorein" id="sc-' + s.id + '" type="number" step="0.5" min="0" value="' +
-        (scored ? esc(s.score) : '') + '" placeholder="得分">' +
-        '<input class="fbin" id="fb-' + s.id + '" value="' + esc(s.feedback || '') + '" placeholder="评语（可空）"><br>' +
-        '<button class="btn mini" style="margin-top:6px" onclick="saveScore(' + s.id + ')">保存</button>' +
-        (scored ? '<div class="hint">' + esc(s.scored_at || '') + '</div>' : '') + '</td></tr>';
-    }).join('');
-    box.innerHTML = '<table><tr><th>提交时间</th><th>学生</th><th>类型/步骤</th><th>标题与内容</th>' +
-      '<th>附件</th><th>状态</th><th>打分</th></tr>' + rows + '</table>';
-  });
+  api('/api/admin/submissions',{token:TOKEN},function(res){var box=document.getElementById('subBox');if(!box)return;if(!res.ok){box.innerHTML='<div class="error-box">'+esc(res.msg||'加载失败')+'</div>';return;}STATE.submissions=res.submissions||[];renderSubTable();});
 }
-function saveScore(id){
-  var sc = document.getElementById('sc-' + id).value;
-  var fb = document.getElementById('fb-' + id).value;
-  api('/api/admin/score', {token: TOKEN, id: id, score: sc, feedback: fb}, function(res){
-    if(res.ok){ loadSubs(); } else { alert(res.msg || '保存失败'); }
-  });
+function renderSubTable(){
+  var box=document.getElementById('subBox');if(!box)return;var f=STATE.subFilter,q=f.q.toLowerCase();
+  var rows=STATE.submissions.filter(function(s){if(q&&!(String(s.sid).toLowerCase().includes(q)||String(s.name).toLowerCase().includes(q)||String(s.title).toLowerCase().includes(q)||String(s.content).toLowerCase().includes(q)))return false;if(f.kind!=='all'&&s.kind!==f.kind)return false;var pending=s.score===null||s.score===undefined;if(f.status==='pending'&&!pending)return false;if(f.status==='scored'&&pending)return false;return true;});
+  if(!rows.length){box.innerHTML='<div class="empty">'+icon('clipboard')+'<div>没有符合条件的提交记录</div></div>';return;}
+  var html='<table><thead><tr><th>时间</th><th>学生</th><th>类型 / 步骤</th><th>标题与内容</th><th>状态</th><th>打分</th></tr></thead><tbody>';
+  html+=rows.map(function(s){var pending=s.score===null||s.score===undefined;var max=s.kind==='结构建模'?10:100;return '<tr>'+
+    '<td style="white-space:nowrap">'+esc(s.created_at)+'</td><td><b>'+esc(s.name||'—')+'</b><br><span class="hint">'+esc(s.sid)+'</span></td>'+
+    '<td><b>'+esc(s.kind)+'</b><br><span class="hint">'+esc(s.step||'')+'</span></td>'+
+    '<td><div class="submission-title">'+esc(s.title)+'</div><details style="margin-top:4px"><summary>查看正文</summary><pre>'+esc(s.content||'（无正文，见附件）')+'</pre></details>'+(s.file_name?'<a class="file-link" href="javascript:void(0)" onclick="dlSub('+s.id+',\''+esc(s.file_name).replace(/'/g,'')+'\')">下载附件</a>':'')+'</td>'+
+    '<td>'+(pending?'<span class="tag amber">待批阅</span>':'<span class="tag green">已批阅</span>')+'</td>'+
+    '<td><div style="display:flex;gap:6px;flex-wrap:wrap"><input class="score-input" id="sc-'+s.id+'" type="number" min="0" max="'+max+'" step="0.5" value="'+(pending?'':s.score)+'" placeholder="0~'+max+'"><input class="feedback-input" id="fb-'+s.id+'" value="'+esc(s.feedback||'')+'" placeholder="评语"><button class="btn small" onclick="saveScore('+s.id+')">保存</button></div></td></tr>';}).join('');
+  box.innerHTML=html+'</tbody></table>';
 }
+function saveScore(id){var sc=document.getElementById('sc-'+id).value,fb=document.getElementById('fb-'+id).value;api('/api/admin/score',{token:TOKEN,id:id,score:sc,feedback:fb},function(res){if(res.ok){toast('提交评分已保存','success');loadSubs();loadGrades();}else toast('保存失败：'+(res.msg||''),'error');});}
 
-/* ---------- 成绩总览（100 分制，与前台四层实验一一对应） ---------- */
-/*
-  预习模块 40 分 = 预习测验 10 分（10 题正确率，自动）+ 过程提交 30 分（AI 按板块一提交打分）
-  实验模块 40 分 = 仿真实验台四层自动折算：①结构建模 10（教师批阅最新提交）
-                   + ②计算方法40/③结果分析30/④复合调控30 合计×0.3（前台自动分）；
-                   AI 复核/教师可覆盖，「恢复自动」撤销覆盖
-  报告模块 20 分 = 实验报告 + 实验反思（AI 自动评分，教师可手动覆盖）
-*/
-var GRADE_ROWS = [];
-function renderGrades(){
-  var v = document.getElementById('view');
-  v.innerHTML = '<div class="card"><h3>成绩总览 · 总分 100 分</h3>' +
-    '<div class="toolbar"><button class="btn" onclick="show(\'grades\')">↻ 刷新</button>' +
-    '<button class="btn" onclick="toggleLlmCfg()">⚙ AI 打分设置</button>' +
-    '<button class="btn" onclick="toggleIlabCfg()">⚙ 实验空间对接</button>' +
-    '<span class="hint">预习测验 10 分（10 题正确率·自动）＋ 过程提交 30 分（AI）＋ 仿真实验台 40 分（前台四层自动：①结构建模 10＋②③④合计×0.3＝30；AI 可复核覆盖）＋ 报告与反思 20 分（AI 自动评分，教师可覆盖）</span></div>' +
-    '<div id="llmBox" style="display:none;margin:8px 0;padding:10px;border:1.5px solid #d9e4ef;border-radius:8px;background:#f7fafd">' +
-    '<b style="font-size:13px">AI 打分设置（DeepSeek，OpenAI 兼容接口）</b>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
-    '<input id="llmBase" class="scorein" style="width:230px" placeholder="接口地址，如 https://api.deepseek.com">' +
-    '<input id="llmKey" class="scorein" style="width:250px" placeholder="API Key（sk-...）">' +
-    '<input id="llmModel" class="scorein" style="width:150px" placeholder="模型，默认 deepseek-chat">' +
-    '<button class="btn" onclick="saveLlmCfg()">保存配置</button><span id="llmMsg" class="hint"></span></div></div>' +
-    '<div id="ilabBox" style="display:none;margin:8px 0;padding:10px;border:1.5px solid #e4d9ef;border-radius:8px;background:#faf7fd">' +
-    '<b style="font-size:13px">实验空间（ilab-x）对接配置 —— 个人中心→申报管理→接口管理 获取秘钥</b>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
-    '<input id="ilabAppid" class="scorein" style="width:160px" placeholder="APPID">' +
-    '<input id="ilabSecret" class="scorein" style="width:320px" placeholder="SECRET（留空则不修改）">' +
-    '<input id="ilabTitle" class="scorein" style="width:300px" placeholder="回传实验名称（默认为项目全名）">' +
-    '<button class="btn" onclick="saveIlabCfg()">保存配置</button><span id="ilabMsg" class="hint"></span></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">' +
-    '<input id="ilabResetSid" class="scorein" style="width:220px" placeholder="重置「结束实验」：输入学生号（如 8109693）">' +
-    '<button class="btn" onclick="resetIlabFinal()">🔓 重置结束状态</button><span id="ilabResetMsg" class="hint"></span>' +
-    '<span class="hint">重置后学生刷新实验页面即可继续作答，完成后到报告提交页重新点「结束实验」回传新成绩。</span></div>' +
-    '<div id="ilabLogs" class="hint" style="margin-top:6px"></div></div>' +
-    '<div id="gradeBox"><div class="empty">加载中…</div></div></div>';
-  loadLlmCfg();
-  loadIlabCfg();
-  loadGrades();
+/* Students */
+function renderStudents(){
+  document.getElementById('content').innerHTML=pageHead('学生管理','查看注册学生、登录与提交情况；可重置密码或删除违规账号。','<button class="btn secondary" onclick="loadStudents()">'+icon('refresh')+'刷新学生</button>')+
+    '<section class="card"><div class="card-head"><div><h2>注册学生</h2><p>删除学生会同时清除其提交、成绩、检索记录和会话。</p></div></div><div class="card-body" style="padding:0"><div class="table-wrap" id="stuBox"><div class="loading">正在加载学生…</div></div></div></section>';
+  loadStudents();
 }
-function toggleLlmCfg(){
-  var b = document.getElementById('llmBox');
-  b.style.display = (b.style.display === 'none') ? '' : 'none';
-}
-function loadLlmCfg(){
-  api('/api/admin/llm', {token: TOKEN}, function(res){
-    if(!res.ok) return;
-    document.getElementById('llmBase').value = res.base_url || '';
-    document.getElementById('llmModel').value = res.model || 'deepseek-chat';
-    document.getElementById('llmKey').placeholder = res.has_key ?
-      ('已配置（' + res.key_mask + '），留空则不修改') : 'API Key（sk-...）';
-  });
-}
-function saveLlmCfg(){
-  var base = document.getElementById('llmBase').value.trim();
-  var key = document.getElementById('llmKey').value.trim();
-  var model = document.getElementById('llmModel').value.trim();
-  api('/api/admin/llm', {token: TOKEN, op: 'save', base_url: base, api_key: key, model: model},
-    function(res){
-      document.getElementById('llmMsg').textContent = res.msg || (res.ok ? '已保存' : '保存失败');
-      if(res.ok) loadLlmCfg();
-    });
-}
-function toggleIlabCfg(){
-  var b = document.getElementById('ilabBox');
-  b.style.display = (b.style.display === 'none') ? '' : 'none';
-}
-function loadIlabCfg(){
-  api('/api/admin/ilab', {token: TOKEN}, function(res){
-    if(!res.ok) return;
-    document.getElementById('ilabAppid').value = res.appid || '';
-    document.getElementById('ilabTitle').value = res.title || '';
-    document.getElementById('ilabSecret').placeholder = res.has_secret ?
-      ('已配置（' + res.secret_mask + '），留空则不修改') : 'SECRET';
-    var logs = res.logs || [];
-    document.getElementById('ilabLogs').textContent = logs.length ?
-      ('最近回传：' + logs.slice(0, 5).map(function(l){
-        return l.at + ' ' + l.sid + ' 得分' + l.score + '（' + l.steps + ' 步' + (l.attCode === 0 ? '，含报告' : '') + '）';
-      }).join('；')) : '尚无回传记录。';
-  });
-}
-function saveIlabCfg(){
-  var appid = document.getElementById('ilabAppid').value.trim();
-  var secret = document.getElementById('ilabSecret').value.trim();
-  var title = document.getElementById('ilabTitle').value.trim();
-  api('/api/admin/ilab', {token: TOKEN, op: 'save', appid: appid, secret: secret, title: title},
-    function(res){
-      document.getElementById('ilabMsg').textContent = res.msg || (res.ok ? '已保存' : '保存失败');
-      if(res.ok) loadIlabCfg();
-    });
-}
-function resetIlabFinal(){
-  var sid = document.getElementById('ilabResetSid').value.trim();
-  if(!sid) return;
-  if(!confirm('确认重置 ' + sid + ' 的「结束实验」状态？\n重置后该生可继续作答并重新回传成绩。')) return;
-  api('/api/admin/ilab_final', {token: TOKEN, op: 'reset', sid: sid},
-    function(res){
-      document.getElementById('ilabResetMsg').textContent = res.msg || (res.ok ? '已重置' : '重置失败');
-      document.getElementById('ilabResetSid').value = '';
-    });
-}
-function loadGrades(){
-  var box = document.getElementById('gradeBox');
-  api('/api/admin/grades', {token: TOKEN}, function(res){
-    if(!res.ok){ box.innerHTML = '<div class="errmsg">' + esc(res.msg) + '</div>'; return; }
-    GRADE_ROWS = res.grades || [];
-    if(!GRADE_ROWS.length){ box.innerHTML = '<div class="empty">暂无学生账号</div>'; return; }
-    var rows = GRADE_ROWS.map(function(g){
-      var scoreVals = [g.quiz, g.research, g.experiment, g.report];
-      var done = scoreVals.every(function(x){ return x !== null && x !== undefined && isFinite(Number(x)); });
-      var total = scoreVals.reduce(function(a, x){ return a + (isFinite(Number(x)) ? Number(x) : 0); }, 0);
-      function cell(val, fb, max){
-        var dot = (val === null) ? '<span class="tag pend">未评</span>'
-                                 : '<span class="tag done">' + val + ' / ' + max + '</span>';
-        return dot + (fb ? '<div class="hint" title="' + esc(fb) + '">' + esc(fb.slice(0, 42)) + (fb.length > 42 ? '…' : '') + '</div>' : '');
-      }
-      function sd(v){ return (v === null || v === undefined) ? '—' : v; }
-      /* 仿真实验台 40 分：四层明细 + 自动折算/AI 覆盖状态 */
-      var simLine = '①' + sd(g.sim1) + '/10 · ②' + sd(g.sim2) + '/40 · ③' + sd(g.sim3) + '/30 · ④' + sd(g.sim4) + '/30';
-      var expTag = (g.experiment === null) ? '<span class="tag pend">未评</span>'
-                 : (g.experiment_auto ? '<span class="tag done">自动</span>' : '<span class="tag done">已覆盖</span>');
-      var expHtml = expTag + '<b style="display:block;font-size:14px;margin:2px 0">' +
-        (g.experiment === null ? '—' : g.experiment) + ' / 40</b>' +
-        '<div class="hint" style="white-space:nowrap">' + simLine + '</div>' +
-        (g.experiment_fb ? '<div class="hint" title="' + esc(g.experiment_fb) + '">' + esc(g.experiment_fb.slice(0, 42)) + (g.experiment_fb.length > 42 ? '…' : '') + '</div>' : '') +
-        '<button class="btn" style="margin-top:3px" onclick="aiScore(\'' + esc(g.sid) + '\',\'experiment\',this)">🤖 AI 复核</button>' +
-        (g.experiment_auto ? '' :
-          '<br><button class="btn mini" style="margin-top:2px" onclick="aiScore(\'' + esc(g.sid) + '\',\'experiment_reset\',this)">↺ 恢复自动</button>');
-      var rptAuto = g.report_fb && String(g.report_fb).indexOf('[AI自动评分]') === 0;
-      return '<tr><td><b>' + esc(g.name) + '</b>' + (g.ilab ? ' <span class="tag done">实验空间</span>' : '') + '<br><span class="hint">' + esc(g.sid) + '</span></td>' +
-        '<td style="text-align:center">' + cell(g.quiz, null, 10) + '</td>' +
-        '<td style="text-align:center">' + cell(g.research, g.research_fb, 30) +
-          '<br><button class="btn" style="margin-top:3px" onclick="aiScore(\'' + esc(g.sid) + '\',\'research\',this)">🤖 AI 打分</button></td>' +
-        '<td style="text-align:center">' + expHtml + '</td>' +
-        '<td style="text-align:center">' + (rptAuto ? '<span class="tag done">AI自动</span>' : '') +
-          '<input class="scorein" id="rpt-' + esc(g.sid) + '" type="number" step="0.5" min="0" max="20" value="' +
-          (g.report === null ? '' : g.report) + '" placeholder="0~20">' +
-          '<br><input class="scorein" style="width:120px" id="rptfb-' + esc(g.sid) + '" value="' + esc(g.report_fb || '') + '" placeholder="评语">' +
-          '<br><button class="btn" style="margin-top:3px" onclick="aiScore(\'' + esc(g.sid) + '\',\'report\',this)">🤖 AI 评分/复核</button>' +
-          '<br><button class="btn" style="margin-top:3px" onclick="saveReport(\'' + esc(g.sid) + '\')">保存报告分</button></td>' +
-        '<td style="text-align:center;font-weight:700;color:' + (done ? '#c9a227' : '#9aa7b6') + ';font-size:15px">' +
-          (done ? total.toFixed(1) : '—') + (done ? ' / 100' : '<div class="hint">待评齐</div>') + '</td></tr>';
-    });
-    box.innerHTML = '<table><tr><th>学生</th><th>预习测验<br>/10（自动）</th><th>过程提交<br>/30（AI）</th>' +
-      '<th>仿真实验台<br>/40（①10＋②③④折30·自动）</th><th>报告与反思<br>/20（AI自动·可覆盖）</th><th>总分<br>/100</th></tr>' +
-      rows.join('') + '</table>' +
-      '<div class="hint">预习测验分自动取该生历次预习测评中的最高答对题数（允许多次答题）；过程提交由 AI 评阅板块一各步提交（多次提交以最好一次为准）；仿真实验台 40 分 = ①结构建模 10 分（教师批阅最新提交）＋ ②计算方法/③结果分析/④复合调控 前台自动分合计×0.3（30 分），AI 复核后覆盖为 AI 评分，「恢复自动」可撤销；实验报告与实验反思由 AI 按 20 分自动评分，教师可修改分数与评语覆盖。明细内容见「提交与打分」页。</div>';
-  });
-}
-function aiScore(sid, cat, btn){
-  var old = btn.textContent;
-  btn.textContent = '⏳ 评分中…'; btn.disabled = true;
-  api('/api/admin/autoscore', {token: TOKEN, sid: sid, category: cat}, function(res){
-    btn.textContent = old; btn.disabled = false;
-    if(!res.ok){ alert('AI 打分失败：' + (res.msg || '')); return; }
-    loadGrades();
-  });
-}
-function saveReport(sid){
-  var sc = document.getElementById('rpt-' + sid).value;
-  var fb = document.getElementById('rptfb-' + sid).value;
-  if(sc === ''){ alert('请先填写报告得分（0~20）。'); return; }
-  api('/api/admin/report_score', {token: TOKEN, sid: sid, score: sc, feedback: fb}, function(res){
-    if(!res.ok){ alert('保存失败：' + (res.msg || '')); return; }
-    loadGrades();
-  });
-}
+function loadStudents(){api('/api/admin/students',{token:TOKEN},function(res){var box=document.getElementById('stuBox');if(!box)return;if(!res.ok){box.innerHTML='<div class="error-box">'+esc(res.msg||'加载失败')+'</div>';return;}STATE.students=res.students||[];var rows=STATE.students;if(!rows.length){box.innerHTML='<div class="empty">暂无注册学生</div>';return;}box.innerHTML='<table><thead><tr><th>学号 / 工号</th><th>姓名</th><th>注册时间</th><th>最近登录</th><th>提交数</th><th>检索数</th><th style="text-align:right">操作</th></tr></thead><tbody>'+rows.map(function(s){return '<tr><td><b>'+esc(s.sid)+'</b></td><td>'+esc(s.name)+'</td><td>'+esc(s.created_at||'—')+'</td><td>'+esc(s.last_login||'—')+'</td><td class="num">'+s.subs+'</td><td class="num">'+s.searches+'</td><td><div class="row-actions"><button class="btn small secondary" onclick="resetPass(\''+esc(s.sid)+'\')">重置密码</button><button class="btn small danger" onclick="delStudent(\''+esc(s.sid)+'\',\''+esc(s.name)+'\')">删除</button></div></td></tr>';}).join('')+'</tbody></table>';});}
+function resetPass(sid){var np=prompt('为 ['+sid+'] 设置新密码（至少 4 位）：');if(!np)return;api('/api/admin/reset_pass',{token:TOKEN,sid:sid,newpass:np},function(res){toast(res.ok?'密码已重置':(res.msg||'操作失败'),res.ok?'success':'error');});}
+function delStudent(sid,name){if(!confirm('确认删除学生 ['+name+' '+sid+']？其全部提交、成绩、检索记录和会话将一并删除，且不可恢复。'))return;api('/api/admin/delete_student',{token:TOKEN,sid:sid},function(res){if(res.ok){toast('学生已删除','success');loadStudents();loadGrades();}else toast(res.msg||'删除失败','error');});}
 
-/* ---------- 修改密码 ---------- */
-function renderPass(){
-  var v = document.getElementById('view');
-  v.innerHTML = '<div class="card passform"><h3>修改管理员密码</h3>' +
-    '<label>原密码</label><input id="pOld" type="password" autocomplete="current-password">' +
-    '<label>新密码（至少 5 位）</label><input id="pNew" type="password" autocomplete="new-password">' +
-    '<label>确认新密码</label><input id="pNew2" type="password" autocomplete="new-password">' +
-    '<div style="margin-top:14px"><button class="btn" onclick="changePass()">保存新密码</button></div>' +
-    '<div class="lmsg" id="pMsg"></div>' +
-    '<div class="hint">初始账号 admin / admin，首次登录后请立即修改。密码以加盐 SHA-256 哈希存储。</div></div>';
+/* Searches */
+function renderSearches(){
+  document.getElementById('content').innerHTML=pageHead('检索记录','查看学生知识库检索行为，用于判断资料调研过程与 AI 使用情况。','<button class="btn secondary" onclick="loadSearches()">'+icon('refresh')+'刷新记录</button>')+
+    '<section class="card"><div class="card-head"><div><h2>最近检索记录</h2><p>最多显示最近 500 条。</p></div><div class="actions"><input class="input" id="seaSid" placeholder="按学号筛选" style="width:220px"><button class="btn small" onclick="loadSearches()">查询</button></div></div><div class="table-wrap" id="seaBox"><div class="loading">正在加载检索记录…</div></div></section>';
+  loadSearches();
 }
-function changePass(){
-  var o = document.getElementById('pOld').value;
-  var n = document.getElementById('pNew').value;
-  var n2 = document.getElementById('pNew2').value;
-  var msg = document.getElementById('pMsg');
-  msg.className = 'errmsg';
-  if(!o || !n){ msg.textContent = '请填写完整。'; return; }
-  if(n !== n2){ msg.textContent = '两次输入的新密码不一致。'; return; }
-  api('/api/admin/change_password', {token: TOKEN, old: o, new: n}, function(res){
-    if(res.ok){
-      msg.className = 'okmsg';
-      msg.textContent = '✓ 密码修改成功，请牢记新密码。';
-      document.getElementById('pOld').value = '';
-      document.getElementById('pNew').value = '';
-      document.getElementById('pNew2').value = '';
-    }else{
-      msg.textContent = res.msg || '修改失败';
-    }
-  });
-}
+function loadSearches(){var sid=(document.getElementById('seaSid').value||'').trim();api('/api/admin/searches',{token:TOKEN,sid:sid},function(res){var box=document.getElementById('seaBox');if(!box)return;if(!res.ok){box.innerHTML='<div class="error-box">'+esc(res.msg||'加载失败')+'</div>';return;}STATE.searches=res.searches||[];if(!STATE.searches.length){box.innerHTML='<div class="empty">暂无检索记录</div>';return;}var mode={deep:'深度模式',deep_open:'打开深度模式',keyword:'关键词记录'};box.innerHTML='<table><thead><tr><th>时间</th><th>学号 / 工号</th><th>姓名</th><th>关键词 / 事件</th><th>来源</th></tr></thead><tbody>'+STATE.searches.map(function(s){return '<tr><td style="white-space:nowrap">'+esc(s.created_at)+'</td><td><b>'+esc(s.sid)+'</b></td><td>'+esc(s.name||'—')+'</td><td>'+esc(s.keywords)+'</td><td><span class="tag gray">'+(mode[s.mode]||esc(s.mode))+'</span></td></tr>';}).join('')+'</tbody></table>';});}
 
-/* ---------- init ---------- */
-if(TOKEN){
-  api('/api/admin/students', {token: TOKEN}, function(res){
-    if(res.ok){ enter(); } else { logout(); }
-  });
+/* Settings */
+function renderSettings(){
+  var html=pageHead('系统设置','配置 AI 评分接口、实验空间回传与管理员密码。敏感信息保存后仅显示掩码。');
+  html+='<div class="settings-grid">'+
+    '<section class="card"><div class="card-head"><div><h2>AI 评分设置</h2><p>DeepSeek / OpenAI 兼容接口</p></div>'+icon('sparkles')+'</div><div class="card-body"><div class="form-grid"><label for="llmBase">接口地址</label><input class="input" id="llmBase" placeholder="https://api.deepseek.com"><label for="llmModel">模型</label><input class="input" id="llmModel" placeholder="deepseek-chat"><label for="llmKey">API Key</label><input class="input" id="llmKey" type="password" placeholder="留空则不修改"></div><div class="settings-actions"><button class="btn" onclick="saveLlmCfg()">'+icon('save')+'保存 AI 配置</button><span id="llmMsg" class="hint"></span></div></div></section>'+
+    '<section class="card"><div class="card-head"><div><h2>实验空间对接</h2><p>ilab-x 回传配置与结束状态重置</p></div>'+icon('lock')+'</div><div class="card-body"><div class="form-grid"><label for="ilabAppid">APPID</label><input class="input" id="ilabAppid"><label for="ilabSecret">SECRET</label><input class="input" id="ilabSecret" type="password" placeholder="留空则不修改"><label for="ilabTitle">实验名称</label><input class="input" id="ilabTitle"></div><div class="settings-actions"><button class="btn" onclick="saveIlabCfg()">'+icon('save')+'保存对接配置</button><span id="ilabMsg" class="hint"></span></div><div id="ilabLogs" class="hint" style="margin-top:12px"></div></div></section>'+
+    '<section class="card wide"><div class="card-head"><div><h2>结束状态重置</h2><p>仅用于教师协助学生重新作答；重置后学生刷新页面即可继续。</p></div>'+icon('refresh')+'</div><div class="card-body"><div class="form-grid"><label for="ilabResetSid">学生平台号</label><input class="input" id="ilabResetSid" placeholder="例如 8109693 或完整 ilab 学号"></div><div class="settings-actions"><button class="btn secondary" onclick="resetIlabFinal()">'+icon('refresh')+'重置结束实验状态</button><span id="ilabResetMsg" class="hint"></span></div></div></section>'+
+    '<section class="card wide"><div class="card-head"><div><h2>修改管理员密码</h2><p>密码以加盐 SHA-256 哈希存储。</p></div>'+icon('lock')+'</div><div class="card-body"><div class="form-grid"><label for="pOld">原密码</label><input class="input" id="pOld" type="password" autocomplete="current-password"><label for="pNew">新密码</label><input class="input" id="pNew" type="password" autocomplete="new-password"><label for="pNew2">确认新密码</label><input class="input" id="pNew2" type="password" autocomplete="new-password"></div><div class="settings-actions"><button class="btn" onclick="changePass()">'+icon('save')+'保存新密码</button><span id="pMsg" class="hint"></span></div></div></section></div>';
+  document.getElementById('content').innerHTML=html;loadLlmCfg();loadIlabCfg();
 }
+function loadLlmCfg(){api('/api/admin/llm',{token:TOKEN},function(res){if(!res.ok)return;var base=document.getElementById('llmBase'),model=document.getElementById('llmModel'),key=document.getElementById('llmKey');if(!base||!model||!key)return;base.value=res.base_url||'';model.value=res.model||'deepseek-chat';key.placeholder=res.has_key?('已配置（'+res.key_mask+'），留空则不修改'):'API Key';});}
+function saveLlmCfg(){var base=document.getElementById('llmBase').value.trim(),key=document.getElementById('llmKey').value.trim(),model=document.getElementById('llmModel').value.trim();api('/api/admin/llm',{token:TOKEN,op:'save',base_url:base,api_key:key,model:model},function(res){document.getElementById('llmMsg').textContent=res.msg||(res.ok?'已保存':'保存失败');if(res.ok){document.getElementById('llmKey').value='';loadLlmCfg();toast('AI 配置已保存','success');}});}
+function loadIlabCfg(){api('/api/admin/ilab',{token:TOKEN},function(res){if(!res.ok)return;var appid=document.getElementById('ilabAppid'),title=document.getElementById('ilabTitle'),secret=document.getElementById('ilabSecret'),logsBox=document.getElementById('ilabLogs');if(!appid||!title||!secret||!logsBox)return;appid.value=res.appid||'';title.value=res.title||'';secret.placeholder=res.has_secret?('已配置（'+res.secret_mask+'），留空则不修改'):'SECRET';var logs=res.logs||[];logsBox.textContent=logs.length?'最近回传：'+logs.slice(0,5).map(function(l){return l.at+' '+l.sid+' 得分 '+l.score+'（'+l.steps+' 步'+(l.attCode===0?'，含报告':'')+'）';}).join('；'):'尚无回传记录。';});}
+function saveIlabCfg(){var appid=document.getElementById('ilabAppid').value.trim(),secret=document.getElementById('ilabSecret').value.trim(),title=document.getElementById('ilabTitle').value.trim();api('/api/admin/ilab',{token:TOKEN,op:'save',appid:appid,secret:secret,title:title},function(res){document.getElementById('ilabMsg').textContent=res.msg||(res.ok?'已保存':'保存失败');if(res.ok){document.getElementById('ilabSecret').value='';loadIlabCfg();toast('实验空间配置已保存','success');}});}
+function resetIlabFinal(){var sid=document.getElementById('ilabResetSid').value.trim();if(!sid){toast('请输入学生平台号','error');return;}if(!confirm('确认重置 '+sid+' 的「结束实验」状态？重置后该生可继续作答并重新回传成绩。'))return;api('/api/admin/ilab_final',{token:TOKEN,op:'reset',sid:sid},function(res){document.getElementById('ilabResetMsg').textContent=res.msg||(res.ok?'已重置':'重置失败');document.getElementById('ilabResetSid').value='';if(res.ok)toast('结束状态已重置','success');});}
+function changePass(){var o=document.getElementById('pOld').value,n=document.getElementById('pNew').value,n2=document.getElementById('pNew2').value,msg=document.getElementById('pMsg');if(!o||!n){msg.textContent='请填写完整。';msg.style.color='var(--red)';return;}if(n!==n2){msg.textContent='两次输入的新密码不一致。';msg.style.color='var(--red)';return;}api('/api/admin/change_password',{token:TOKEN,old:o,new:n},function(res){if(res.ok){msg.textContent='密码修改成功，请牢记新密码。';msg.style.color='var(--green)';document.getElementById('pOld').value='';document.getElementById('pNew').value='';document.getElementById('pNew2').value='';toast('密码已修改','success');}else{msg.textContent=res.msg||'修改失败';msg.style.color='var(--red)';}});}
+
+/* Init */
+document.getElementById('loginMark').innerHTML=icon('flask','lg');
+document.getElementById('brandBadge').innerHTML=icon('flask','lg');
+document.getElementById('logoutBtn').insertAdjacentHTML('afterbegin',icon('logout','sm'));
+document.getElementById('drawerClose').innerHTML=icon('close');
+if(TOKEN){api('/api/admin/students',{token:TOKEN},function(res){if(res.ok)enter();else logout();});}
 </script>
 </body>
 </html>
