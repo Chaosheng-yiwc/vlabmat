@@ -147,7 +147,7 @@
   <div class="panel">
     <h3>① 《材料筛选评估报告》提交</h3>
     <div class="meta">对应第 18 步"计算报告生成"、第 19 步"AI 报告点评与修改" · 成绩类型：实验报告</div>
-    <p class="desc">将 AI 辅助生成的报告初稿按学术规范改写定稿后在此提交。支持上传 docx / pdf 附件（≤10MB），或直接粘贴报告正文（数据表、结论等）。<b>报告与反思将由 AI 结合②③④层实验数据自动评分（合计 30 分），重点检查结构完整性、数据准确性、物理解释与反思质量；教师可复核覆盖。仅上传附件无法可靠自动评分，请同时粘贴正文。</b>若已让 AI 点评，请连同修改说明一起提交。</p>
+    <p class="desc">将 AI 辅助生成的报告初稿按学术规范改写定稿后在此提交。支持上传 docx / pdf 附件（≤10MB），或直接粘贴报告正文（数据表、结论等）。<b>报告与反思将由 AI 结合②③④层实验数据自动评分（合计 20 分），重点检查结构完整性、数据准确性、物理解释与反思质量；教师可复核覆盖。仅上传附件无法可靠自动评分，请同时粘贴正文。</b>若已让 AI 点评，请连同修改说明一起提交。</p>
     <input id="rptTitle" class="in" placeholder="报告标题，例如：《材料筛选评估报告——g-C3N4 体系光催化活性评估》">
     <textarea id="rptContent" class="in" rows="7" placeholder="报告摘要或正文（也可仅上传附件）：研究背景、计算方法、结果与讨论（带隙、带边位置、可见光活性）、结论与展望……"></textarea>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -176,7 +176,7 @@
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <button class="go-btn" id="finishLabBtn" onclick="finishLab()" style="display:none;background:#c9a227;color:#1c2a3a;font-weight:700">🏁 结束实验</button>
       <span id="labFinishTag" style="display:none;color:#a8842c;font-weight:700"></span>
-      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。最终回传成绩由<b>仿真实验 70 分 + AI 实验报告 30 分</b>构成。请先确认上方 ① 的实验报告与实验反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
+      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。最终回传成绩由<b>仿真实验 80 分 + AI 实验报告 20 分</b>构成。请先确认上方 ① 的实验报告与实验反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
     </div>
     <div class="hint">与 AI 助教"小碳老师"（自建 DeepSeek，需登录实验账号）讨论计算结果的物理含义，建议围绕：① 计算得到的带隙值与可见光吸收范围（λg = 1240/Eg）的关系；② 带边位置（VBM/CBM）相对水的氧化还原电势（0 / −4.44 eV vs 真空）是否满足全解水；③ 双轴应变、O-掺杂、C-空位各自如何调控能带结构及其物理机理；④ ENCUT 与 K 网格收敛性测试结论。讨论完成后，请让助教按"研究背景 → 计算方法 → 结果与讨论 → 结论与展望"框架引导你梳理《材料筛选评估报告》思路，独立撰写并人工核验数据后到 ① 提交。对话记录全程留痕、教师端可查。</div>
   </div>
