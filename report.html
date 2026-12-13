@@ -74,9 +74,6 @@
       font-family:inherit;outline:none;margin-bottom:10px;background:#fff}
   .in:focus{border-color:var(--blue)}
   textarea.in{resize:vertical;line-height:1.7}
-  .filebtn{display:inline-block;background:#eef4fb;border:1px solid #c9dbef;color:var(--blue-d);
-           border-radius:7px;padding:9px 16px;font-size:13.5px;cursor:pointer;user-select:none}
-  .filebtn:hover{background:#e0edfa}
   .filetag{display:inline-block;background:#fdf6e3;border:1px solid #ecd9a0;color:#7a5d00;
            border-radius:6px;padding:2px 8px;font-size:12px;margin-left:6px}
   .go-btn{background:var(--gold);color:#3a2c00;border:none;padding:11px 30px;border-radius:8px;
@@ -147,13 +144,9 @@
   <div class="panel">
     <h3>① 《材料筛选评估报告》提交</h3>
     <div class="meta">对应第 18 步"计算报告生成"、第 19 步"AI 报告点评与修改" · 成绩类型：实验报告</div>
-    <p class="desc">将 AI 辅助生成的报告初稿按学术规范改写定稿后在此提交。支持上传 docx / pdf 附件（≤10MB），或直接粘贴报告正文（数据表、结论等）。<b>报告与反思将由 AI 结合②③④层实验数据自动评分（合计 20 分），重点检查结构完整性、数据准确性、物理解释与反思质量；教师可复核覆盖。仅上传附件无法可靠自动评分，请同时粘贴正文。</b>若已让 AI 点评，请连同修改说明一起提交。</p>
+    <p class="desc">将 AI 辅助生成的报告初稿按学术规范改写定稿后在此提交，直接粘贴报告正文（数据表、结论等）。<b>报告与反思将由 AI 结合②③④层实验数据自动评分（合计 20 分），重点检查结构完整性、数据准确性、物理解释与反思质量；教师可复核覆盖。</b>若已让 AI 点评，请连同修改说明一起提交。</p>
     <input id="rptTitle" class="in" placeholder="报告标题，例如：《材料筛选评估报告——g-C3N4 体系光催化活性评估》">
-    <textarea id="rptContent" class="in" rows="7" placeholder="报告摘要或正文（也可仅上传附件）：研究背景、计算方法、结果与讨论（带隙、带边位置、可见光活性）、结论与展望……"></textarea>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-      <label class="filebtn">📎 选择附件（≤10MB）<input type="file" id="rptFile" style="display:none" onchange="onPick('rptFile','rptFileInfo')"></label>
-      <span id="rptFileInfo" class="hint" style="margin:0"></span>
-    </div>
+    <textarea id="rptContent" class="in" rows="7" placeholder="报告摘要或正文：研究背景、计算方法、结果与讨论（带隙、带边位置、可见光活性）、结论与展望……"></textarea>
     <button class="go-btn" onclick="doSubmit('rpt')">📤 提交计算报告</button>
     <span id="rptMsg"></span>
   </div>
@@ -161,12 +154,8 @@
   <div class="panel">
     <h3>② 实验反思提交</h3>
     <div class="meta">对应第 20–21 步「同伴互评与反思改进」 · 成绩类型：实验反思</div>
-    <p class="desc">撰写反思日志：本次实验中 <b>AI 的作用与局限</b>（三关流程：AI 生成 — 人工核验 — 计算验证）、自身<b>计算能力的成长与不足</b>（建模 / 收敛测试 / 后处理）、以及<b>下一步的改进方向</b>（如燃料电池催化、光伏材料等关联体系）。支持附件。</p>
+    <p class="desc">撰写反思日志：本次实验中 <b>AI 的作用与局限</b>（三关流程：AI 生成 — 人工核验 — 计算验证）、自身<b>计算能力的成长与不足</b>（建模 / 收敛测试 / 后处理）、以及<b>下一步的改进方向</b>（如燃料电池催化、光伏材料等关联体系）。</p>
     <textarea id="refContent" class="in" rows="7" placeholder="反思日志正文……"></textarea>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-      <label class="filebtn">📎 选择附件（≤10MB）<input type="file" id="refFile" style="display:none" onchange="onPick('refFile','refFileInfo')"></label>
-      <span id="refFileInfo" class="hint" style="margin:0"></span>
-    </div>
     <button class="go-btn" onclick="doSubmit('ref')">📤 提交实验反思</button>
     <span id="refMsg"></span>
   </div>
@@ -224,19 +213,6 @@ function api(path, data, cb){
     .then(function(r){ return r.json(); }).then(cb)
     .catch(function(){ cb({ok:false, msg:'服务器连接失败'}); });
 }
-function onPick(fileId, infoId){
-  var f = document.getElementById(fileId).files[0];
-  var info = document.getElementById(infoId);
-  if(!f){ info.textContent = ''; return; }
-  if(f.size > 10 * 1024 * 1024){
-    info.textContent = '「' + f.name + '」超过 10MB，请压缩后再选。';
-    info.className = 'submsg-err';
-    document.getElementById(fileId).value = '';
-    return;
-  }
-  info.textContent = '已选：' + f.name + '（' + Math.round(f.size/1024) + ' KB）';
-  info.className = 'submsg-ok';
-}
 function doSubmit(which){
   var isRpt = (which === 'rpt');
   var msgEl = document.getElementById(isRpt ? 'rptMsg' : 'refMsg');
@@ -246,27 +222,22 @@ function doSubmit(which){
     try{ locked = !!localStorage.getItem(lk); }catch(e){}
     if (locked) return setMsg(msgEl, '🔒 实验已结束（成绩已计入），报告与反思不可再修改。如需重做请联系教师重置。', false);
   }
-  var fileEl = document.getElementById(isRpt ? 'rptFile' : 'refFile');
-  var file = fileEl.files[0];
   var kind = isRpt ? '计算报告' : '实验反思';
   var step = isRpt ? '第19-20步 · 计算报告与点评' : '第21-22步 · 实验反思';
   var title, content;
   if (isRpt){
     title = document.getElementById('rptTitle').value.trim();
     content = document.getElementById('rptContent').value.trim();
-    if (!title && !file) return setMsg(msgEl, '请填写报告标题（附件文件名不含标题）。', false);
+    if (!title) return setMsg(msgEl, '请填写报告标题。', false);
+    if (!content) return setMsg(msgEl, '请填写报告正文。', false);
   } else {
     title = '实验反思（' + (user ? user.name : '') + '）';
     content = document.getElementById('refContent').value.trim();
-    if (!content && !file) return setMsg(msgEl, '请填写反思内容或上传附件。', false);
+    if (!content) return setMsg(msgEl, '请填写反思内容。', false);
   }
   if (!TOKEN) return setMsg(msgEl, '请先退出并重新登录。', false);
-  var send = function(file_b64){
-    var payload = {token: TOKEN, kind: kind, step: step, title: title || file.name, content: content};
-    if (file){
-      payload.file_name = file.name;
-      payload.file_b64 = file_b64;
-    }
+  var send = function(){
+    var payload = {token: TOKEN, kind: kind, step: step, title: title, content: content};
     api('/api/submit', payload, function(res){
       if (res.ok){
         if (isRpt){
@@ -275,42 +246,28 @@ function doSubmit(which){
         } else {
           document.getElementById('refContent').value = '';
         }
-        fileEl.value = '';
-        document.getElementById(isRpt ? 'rptFileInfo' : 'refFileInfo').textContent = '';
         var submitMsg = '✓ 提交成功，教师端已收到并可在后台批阅。';
         if (res.report_graded) submitMsg = '✓ 提交成功，AI 已完成实验报告自动评分，教师可复核。';
         else if (res.report_msg) submitMsg = '✓ 提交成功。' + res.report_msg;
         setMsg(msgEl, submitMsg, true);
         showKbAfter(msgEl);
         loadMine();
-        /* 实验空间（ilab-x）实验报告同步：仅实验空间入口，且须已在 3D 实验台完成数据回传 */
-        if (isRpt && user && user.ilab && user.token){
-          var sendIlab = function(b64, fname){
-            api('/api/ilab/report', {token: TOKEN, file_b64: b64, file_name: fname,
+        /* 实验空间（ilab-x）实验报告同步：仅实验空间入口，且须已在 3D 实验台完成数据回传（文本报告，UTF-8 安全编码） */
+        if (isRpt && user && user.ilab && user.token && content){
+          try{
+            var b64 = btoa(unescape(encodeURIComponent(content)));
+            api('/api/ilab/report', {token: TOKEN, file_b64: 'data:text/plain;base64,' + b64,
+              file_name: (title || '实验报告').replace(/[\\/:*?"<>|\s]+/g, '_') + '.txt',
               report_title: title || '实验报告', report_remarks: '材料筛选评估报告'}, function(ir){
               if (ir && ir.ok) setMsg(msgEl, '✓ 提交成功，教师端已收到；报告已同步至实验空间。', true);
               else if (ir && ir.msg) setMsg(msgEl, '✓ 提交成功，教师端已收到。实验空间报告同步：' + ir.msg, false);
             });
-          };
-          if (file){
-            sendIlab(file_b64, file.name);
-          } else if (content){
-            // 无附件时以文本报告同步（UTF-8 安全编码）
-            try{
-              var b64 = btoa(unescape(encodeURIComponent(content)));
-              sendIlab('data:text/plain;base64,' + b64, (title || '实验报告').replace(/[\\/:*?"<>|\s]+/g, '_') + '.txt');
-            }catch(e){ /* 编码失败忽略同步 */ }
-          }
+          }catch(e){ /* 编码失败忽略同步 */ }
         }
       } else setMsg(msgEl, res.msg || '提交失败', false);
     });
   };
-  if (file){
-    var reader = new FileReader();
-    reader.onload = function(){ send(reader.result); };
-    reader.onerror = function(){ setMsg(msgEl, '附件读取失败，请重试。', false); };
-    reader.readAsDataURL(file);
-  } else send('');
+  send();
 }
 function setMsg(el, t, okk){
   el.textContent = t;

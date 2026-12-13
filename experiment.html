@@ -164,9 +164,6 @@
   .mysub .fb{color:#5a6b80;margin-top:4px}
   .submsg-ok{color:var(--green);font-weight:700;font-size:13px;margin-left:10px}
   .submsg-err{color:#c0392b;font-weight:700;font-size:13px;margin-left:10px}
-  .filebtn{display:inline-block;background:#eef4fb;border:1px solid #c9dbef;color:var(--blue-d);
-           border-radius:7px;padding:8px 14px;font-size:13.5px;cursor:pointer;user-select:none}
-  .filebtn:hover{background:#e0edfa}
   .filetag{display:inline-block;background:#fdf6e3;border:1px solid #ecd9a0;color:#7a5d00;border-radius:6px;
            padding:2px 8px;font-size:12px;margin-left:6px}
   /* 任务委托书 */
@@ -281,11 +278,7 @@
 
           <!-- 其它步骤：自由文本提交 -->
           <div id="freeWrap">
-            <textarea id="subContent" class="sub-in" rows="5" placeholder="粘贴或填写提交内容：调研摘要、检索结论、方案设计等（有附件时可为空）"></textarea>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-            <label class="filebtn">📎 选择附件（≤10MB）<input type="file" id="subFile" style="display:none" onchange="onFilePick()"></label>
-            <span id="fileInfo" class="hint" style="margin:0"></span>
+            <textarea id="subContent" class="sub-in" rows="5" placeholder="粘贴或填写提交内容：调研摘要、检索结论、方案设计等"></textarea>
           </div>
           <button class="go-btn" style="padding:9px 24px;font-size:14px" onclick="doSubmit()">📤 提交给教师</button>
           <span id="subMsg"></span>
@@ -1035,32 +1028,19 @@ function togglePend(){
   b.style.display = open ? '' : 'none';
   t.innerHTML = (open ? '▾' : '▸') + ' 还有 ' + t.getAttribute('data-n') + ' 条待批阅记录，点击' + (open ? '收起' : '展开');
 }
-function onFilePick(){
-  var f = document.getElementById('subFile').files[0];
-  var info = document.getElementById('fileInfo');
-  if(!f){ info.textContent = ''; return; }
-  if(f.size > 10 * 1024 * 1024){
-    info.textContent = '「' + f.name + '」超过 10MB，请压缩后再选。';
-    info.className = 'submsg-err';
-    document.getElementById('subFile').value = '';
-    return;
-  }
-  info.textContent = '已选：' + f.name + '（' + Math.round(f.size/1024) + ' KB）';
-  info.className = 'submsg-ok';
-}
 /* ---------- 实验空间埋点：第 3 步调研 / 第 4 步方案设计（以"结果提交"为达成证据） ---------- */
 var ILAB_STEP_DEF = {
   3: ['智能体研究资料调研', '综述核验通过与指标提炼质量', 720],
   4: ['智能体辅助方案设计', '方案要素完整性', 480]
 };
-function ilabMarkSubmit(stepIdx, content, hasFile){
+function ilabMarkSubmit(stepIdx, content){
   var d = ILAB_STEP_DEF[stepIdx];
   if(!d) return;
   var len = (content || '').length;
-  /* 有附件或正文≥50 字视为实质提交；仅简短几句记 85 分，留待教师端复核调分 */
-  var rate = hasFile ? 100 : (len >= 50 ? 100 : (len > 0 ? 85 : 60));
+  /* 正文≥50 字视为实质提交；仅简短几句记 85 分，留待教师端复核调分 */
+  var rate = len >= 50 ? 100 : (len > 0 ? 85 : 60);
   var span = Math.max(60, Math.round((Date.now() - (STEP_T0[stepIdx] || Date.now() - 300000)) / 1000));
-  ILABX.mark(d[0], d[1] + '（' + (hasFile ? '含附件' : len + ' 字正文') + '）', d[2], rate, span);
+  ILABX.mark(d[0], d[1] + '（' + len + ' 字正文）', d[2], rate, span);
 }
 /* ---------- 第 3–6 步：按任务说明问题填空作答（每空必填，提交时拼成结构化正文） ---------- */
 var FILL_HTML = {
@@ -1231,7 +1211,7 @@ function setSubMode(i){
   }
   free.style.display = tpl ? 'none' : '';
   var h = document.getElementById('subH4');
-  if(h) h.innerHTML = tpl ? '① 提交结果<span style="font-weight:400;font-size:12px;color:#9aa7b6">　按任务说明填空作答，附件可选</span>'
+  if(h) h.innerHTML = tpl ? '① 提交结果<span style="font-weight:400;font-size:12px;color:#9aa7b6">　按任务说明填空作答</span>'
                           : '① 提交作业结果';
 }
 function doSubmit(){
@@ -1247,35 +1227,22 @@ function doSubmit(){
   }else{
     content = document.getElementById('subContent').value.trim();
   }
-  var fileEl = document.getElementById('subFile');
-  var file = fileEl.files[0];
   if(!TOKEN){ needToken('提交作业前需重新登录以同步到教师端。', doSubmit); return; }
-  if(!content && !file){ setSubMsg('请填写提交内容或选择附件。', false); return; }
-  var send = function(file_b64){
+  if(!content){ setSubMsg('请填写提交内容。', false); return; }
+  var send = function(){
     var payload = {token: TOKEN, kind: kind, step: step, title: title, content: content};
-    if(file){
-      payload.file_name = file.name;
-      payload.file_b64 = file_b64;
-    }
     api('/api/submit', payload, function(res){
       if(res.ok){
         /* 2026-12-02：提交成功后不再清空填空答案——保留现场供学生修改重交；自由文本仍清空 */
         if(FILL_HTML[cur]) saveFill();
         else document.getElementById('subContent').value = '';
-        fileEl.value = '';
-        document.getElementById('fileInfo').textContent = '';
         setSubMsg('✓ 提交成功，教师端已收到' + (FILL_HTML[cur] ? '。答案已保留，可修改后重新提交（以最新一次为准）。' : '。'), true);
         loadMine();
-        ilabMarkSubmit(cur, content, !!file);   /* 第 3/4 步：调研与方案设计的达成证据 */
+        ilabMarkSubmit(cur, content);   /* 第 3/4 步：调研与方案设计的达成证据 */
       }else setSubMsg(res.msg || '提交失败', false);
     });
   };
-  if(file){
-    var reader = new FileReader();
-    reader.onload = function(){ send(reader.result); };
-    reader.onerror = function(){ setSubMsg('附件读取失败，请重试。', false); };
-    reader.readAsDataURL(file);
-  }else send('');
+  send();
 }
 function setSubMsg(t, okk){
   var el = document.getElementById('subMsg');
