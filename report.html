@@ -449,20 +449,42 @@ function finishLab(){
     alert('实验已结束，数据不可再修改。');
     return;
   }
-  if (!confirm('确认结束实验？\n\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。\n请确认上方实验报告与实验反思均已提交，并确认②计算方法、③结果分析、④复合调控的判读均已提交后再结束。')) return;
-  var btn = document.getElementById('finishLabBtn');
-  if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
-  ilabUpload(labSimScore(), function(res){
-    if (res && res.ok){
-      var total = (res.score === null || res.score === undefined) ? null : Number(res.score);
-      try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: total, ts: Date.now()})); }catch(e){}
-      alert('实验结束，请关闭实验页面。');
-      renderFinish();
-      loadMine();
+  /* 数据驱动预检（2026-12-13）：结束前先查各层实际得分与报告/反思提交状态，缺哪项点名警告 */
+  api('/api/my_records', {token: TOKEN}, function(rec){
+    var subs = (rec && rec.ok && rec.submissions) || [];
+    var hasReport = subs.some(function(s){ return s.kind === '计算报告'; });
+    var hasReflect = subs.some(function(s){ return s.kind === '实验反思'; });
+    var sc = {g1: 0, g2: 0, g3: 0};
+    try{ sc = JSON.parse(localStorage.getItem('ai_lab_sim3_scores') || 'null') || sc; }catch(e){}
+    function n(v){ var x = Number(v); return isFinite(x) ? x : 0; }
+    var warns = [];
+    if(!n(sc.g1)) warns.push('② 计算方法：未检测到该层的有效提交');
+    if(!n(sc.g2)) warns.push('③ 结果分析：未检测到该层的有效提交');
+    if(!n(sc.g3)) warns.push('④ 复合调控：未检测到该层的有效提交');
+    if(!hasReport) warns.push('实验报告：尚未点「提交计算报告」');
+    if(!hasReflect) warns.push('实验反思：尚未点「提交实验反思」');
+    var msg;
+    if (warns.length){
+      msg = '⚠️ 结束前检查发现以下项目未完成：\n\n· ' + warns.join('\n· ') +
+        '\n\n建议先返回对应页面补交，再点「结束实验」。现在结束将锁定全部数据，锁定后无法补交。\n\n确认仍要结束实验吗？';
     } else {
-      if (btn){ btn.textContent = '🏁 结束实验'; btn.style.pointerEvents = ''; }
-      alert('结束失败：' + ((res && res.msg) || '未知原因') + '\n请稍后重试或联系教师。');
+      msg = '确认结束实验？\n\n结束前检查通过：②③④各层与实验报告、实验反思均已提交。\n结束后：全部数据锁定并计入成绩，无法再修改或重新提交。';
     }
+    if (!confirm(msg)) return;
+    var btn = document.getElementById('finishLabBtn');
+    if (btn){ btn.textContent = '⏳ 正在提交…'; btn.style.pointerEvents = 'none'; }
+    ilabUpload(labSimScore(), function(res){
+      if (res && res.ok){
+        var total = (res.score === null || res.score === undefined) ? null : Number(res.score);
+        try{ localStorage.setItem(FINISH_KEY, JSON.stringify({score: total, ts: Date.now()})); }catch(e){}
+        alert('实验结束，请关闭实验页面。');
+        renderFinish();
+        loadMine();
+      } else {
+        if (btn){ btn.textContent = '🏁 结束实验'; btn.style.pointerEvents = ''; }
+        alert('结束失败：' + ((res && res.msg) || '未知原因') + '\n请稍后重试或联系教师。');
+      }
+    });
   });
 }
 function renderFinish(){
