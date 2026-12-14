@@ -85,6 +85,18 @@
             background:#f4f9f4;border:1px solid #d7e8d7;border-radius:8px;padding:8px 12px;color:#33404f}
   .kb-after a{color:var(--blue);font-weight:700;text-decoration:none}
   .kb-after a:hover{text-decoration:underline}
+  .reading-card{border:1px solid #d7e3f2;border-left:5px solid var(--blue);border-radius:8px;
+                background:#f7faff;padding:14px 16px;margin-top:10px}
+  .reading-card h4{font-size:15px;color:var(--blue-d);line-height:1.6;margin-bottom:6px}
+  .reading-card .cite{font-size:12.5px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+  .reading-card p{font-size:13.5px;line-height:1.85;color:#33404f;margin-bottom:10px}
+  .reading-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 12px}
+  .reading-actions a{display:inline-block;padding:7px 13px;border-radius:7px;text-decoration:none;
+                     font-size:13px;font-weight:700;border:1px solid #b9cde4;color:var(--blue-d);background:#fff}
+  .reading-actions a.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .reading-actions a:hover{filter:brightness(1.05);text-decoration:underline}
+  .reading-q{margin:8px 0 0;padding-left:20px;font-size:13.2px;line-height:1.85;color:#33404f}
+  .reading-q li{margin-bottom:4px}
   .hint{font-size:12px;color:#9aa7b6;margin-top:6px;line-height:1.7}
   .mysub{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px;background:#fff;font-size:13.5px}
   .mysub .score{color:var(--gold);font-weight:700}
@@ -174,6 +186,28 @@
     <h3>④ 我的提交记录与成绩</h3>
     <div class="meta">全部提交（含实验流程页与 3D 仿真实验台的提交）及教师评分、评语。</div>
     <div id="mySubs"><span class="hint">加载中……</span></div>
+  </div>
+
+  <div class="panel" id="extendedReading">
+    <h3>⑤ 拓展阅读 · 科学研究项目闭环</h3>
+    <div class="meta">从“计算得到带隙与带边”进一步追问“缺陷如何改变电荷分离与光催化性能”</div>
+    <div class="reading-card">
+      <h4>Heterogeneous structural defects to prompt charge shuttle in g-C3N4 plane for boosting visible-light photocatalytic activity</h4>
+      <div class="cite">Yang C., Xue Z., Qin J., Sawangphruk M., Zhang X., Liu R. <i>Applied Catalysis B: Environmental</i>, 2019, 259: 118094. DOI: 10.1016/j.apcatb.2019.118094</div>
+      <p>本文把 <b>O 掺杂＋氰基</b>同时引入 g-C<sub>3</sub>N<sub>4</sub> 平面：实验带隙由 2.67 eV 降至 2.40 eV，420 nm 下表观量子效率提升至 8.41%；DFT 进一步揭示 O 邻近位点承担还原、未掺杂区/氰基承担氧化，桥联 N 形成跨七嗪环的电荷穿梭通道。建议把本文作为报告中“结果与讨论—结论与展望”的实证对照。</p>
+      <div class="reading-actions">
+        <a class="primary" href="papers/Yang_ACB2019_O_CN_gC3N4.pdf" target="_blank" rel="noopener">阅读全文 PDF</a>
+        <a href="papers/Yang_ACB2019_O_CN_gC3N4_SI.docx" target="_blank" rel="noopener">下载补充材料</a>
+        <a href="kb.html" target="_blank" rel="noopener">在知识库中查看</a>
+      </div>
+      <p><b>读完后用四个问题完成闭环：</b></p>
+      <ol class="reading-q">
+        <li>本文的 DRS 吸收肩（420–600 nm）与带隙 2.40 eV、缺陷态之间的关系是什么？</li>
+        <li>O 掺杂与氰基是否真的“协同”？PDOS、VBM/CBM 空间分布和电荷穿梭路径分别提供了什么证据？</li>
+        <li>Mott–Schottky 与 UPS 得到的带边位置是否满足水氧化/还原热力学，是否仍需要真空能级对齐？</li>
+        <li>如果由你设计 O 掺杂＋氰基的 ε=0 计算，你会优先验证哪些结构、电子结构和光学性质？</li>
+      </ol>
+    </div>
   </div>
 
 </div>
