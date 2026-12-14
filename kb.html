@@ -207,6 +207,7 @@ function render(items, total){
           ? '<a href="https://www.sciencedirect.com/science/article/pii/' + esc(it.doi) + '" target="_blank" rel="noopener">📄 原文（ScienceDirect）</a>'
           : '<a href="https://doi.org/' + esc(it.doi) + '" target="_blank" rel="noopener">🔗 DOI: ' + esc(it.doi) + '</a>') : '') +
         (it.pdf ? '<a href="' + esc(it.pdf) + '" target="_blank" rel="noopener">📎 全文 PDF</a>' : '') +
+        (it.si ? '<a href="' + esc(it.si) + '" target="_blank" rel="noopener">📎 补充材料</a>' : '') +
         (it.url ? '<a href="' + esc(it.url) + '" target="_blank" rel="noopener">🔗 官方链接</a>' : '') +
         (it.id === 'S1' ? '<button class="mini" onclick="copyPoscar(this)">📋 复制 POSCAR</button>' : '') +
       '</div></div>';
