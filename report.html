@@ -149,7 +149,7 @@
 
   <div class="hero">
     <h1>实验的最后两个环节：报告与反思</h1>
-    <p>完成 22 步实验流程与 3D 仿真计算后，请先点屏幕右上角「🤖 小碳老师」悬窗<b>与智能体讨论计算结果的物理含义</b>（带隙与可见光吸收、带边位置与水分解电势匹配、应变/掺杂/缺陷的调控机理等），并让 AI 辅助生成报告初稿；再按学术规范修改定稿，提交<b>《材料筛选评估报告》</b>（第 18–19 步 · 实验报告）与<b>实验反思</b>（第 20–22 步）。
+    <p>完成 22 步实验流程与 3D 仿真计算后，可点屏幕右上角「🤖 小碳老师」悬窗与智能体讨论计算结果的物理含义（对话记录自动留痕），并让 AI 辅助生成报告初稿；再按学术规范修改定稿，提交<b>《材料筛选评估报告》</b>（第 18–19 步 · 实验报告）与<b>实验反思</b>（第 20–22 步）。
        报告建议结构：研究背景 → 计算方法（VASP/PBE、ENCUT、K 网格）→ 结果与讨论（带隙 / 带边 / 光催化活性）→ 结论与展望。</p>
   </div>
 
@@ -172,24 +172,8 @@
     <span id="refMsg"></span>
   </div>
 
-  <div class="panel" id="aiPanel">
-    <h3>③ 与智能体"小碳老师"讨论计算结果<span style="font-size:12px;color:#7a8798;font-weight:normal">· 由学校网络中心大模型平台（DeepSeek）驱动 · 自动留痕</span></h3>
-    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <button class="go-btn" id="finishLabBtn" onclick="finishLab()" style="display:none;background:#c9a227;color:#1c2a3a;font-weight:700">🏁 结束实验</button>
-      <span id="labFinishTag" style="display:none;color:#a8842c;font-weight:700"></span>
-      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。最终回传成绩由<b>预习测验 15 分 + 过程提交 15 分 + 仿真实验台 50 分 + AI 实验报告 20 分</b>构成。请先确认上方 ① 的实验报告与实验反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
-    </div>
-    <div class="hint">与 AI 助教"小碳老师"（自建 DeepSeek，需登录实验账号）讨论计算结果的物理含义，建议围绕：① 计算得到的带隙值与可见光吸收范围（λg = 1240/Eg）的关系；② 带边位置（VBM/CBM）相对水的氧化还原电势（0 / −4.44 eV vs 真空）是否满足全解水；③ 双轴应变、O-掺杂、C-空位各自如何调控能带结构及其物理机理；④ ENCUT 与 K 网格收敛性测试结论。讨论完成后，请让助教按"研究背景 → 计算方法 → 结果与讨论 → 结论与展望"框架引导你梳理《材料筛选评估报告》思路，独立撰写并人工核验数据后到 ① 提交。对话记录全程留痕、教师端可查。</div>
-  </div>
-
-  <div class="panel">
-    <h3>④ 我的提交记录与成绩</h3>
-    <div class="meta">全部提交（含实验流程页与 3D 仿真实验台的提交）及教师评分、评语。</div>
-    <div id="mySubs"><span class="hint">加载中……</span></div>
-  </div>
-
   <div class="panel" id="extendedReading">
-    <h3>⑤ 拓展阅读 · 科学研究项目闭环</h3>
+    <h3>③ 拓展阅读 · 科学研究项目闭环</h3>
     <div class="meta">从“计算得到带隙与带边”进一步追问“缺陷如何改变电荷分离与光催化性能”</div>
     <div class="reading-card">
       <h4>Heterogeneous structural defects to prompt charge shuttle in g-C3N4 plane for boosting visible-light photocatalytic activity</h4>
@@ -209,6 +193,22 @@
       </ol>
     </div>
   </div>
+
+  <div class="panel" id="aiPanel">
+    <h3>④ 结束实验</h3>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <button class="go-btn" id="finishLabBtn" onclick="finishLab()" style="display:none;background:#c9a227;color:#1c2a3a;font-weight:700">🏁 结束实验</button>
+      <span id="labFinishTag" style="display:none;color:#a8842c;font-weight:700"></span>
+      <span class="hint" style="margin:0">「🏁 结束实验」为提交全部实验数据的唯一入口：点击后结束计时、一次性回传成绩至实验空间，全部数据锁定不可再修改。最终回传成绩由<b>预习测验 15 分 + 过程提交 15 分 + 仿真实验台 50 分 + AI 实验报告 20 分</b>构成。请先确认上方 ①② 的实验报告与实验反思均已提交。<b>AI 助教不受影响：点右上角「🤖 小碳老师」标签随时展开，收起后对话记录仍在。</b></span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>⑤ 我的提交记录与成绩</h3>
+    <div class="meta">全部提交（含实验流程页与 3D 仿真实验台的提交）及教师评分、评语。</div>
+    <div id="mySubs"><span class="hint">加载中……</span></div>
+  </div>
+
 
 </div>
 
