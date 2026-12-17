@@ -446,7 +446,7 @@
       <button id="tab-login" onclick="openAuth('login')">登 录</button>
       <button id="tab-register" onclick="openAuth('register')">注 册</button>
     </div>
-    <form class="auth-form" onsubmit="return doAuth(event)">
+    <form class="auth-form" id="authForm" onsubmit="return doAuth(event)">
       <label>学号 / 工号</label>
       <input id="auth-user" autocomplete="username" placeholder="请输入学号或工号" required>
       <label id="label-name">姓名</label>
@@ -456,6 +456,11 @@
       <button class="auth-submit" id="authBtn" type="submit">登 录</button>
       <div class="auth-msg" id="authMsg"></div>
     </form>
+    <div class="auth-form" id="registerNotice" style="display:none">
+      <h3 style="color:var(--blue-d);font-size:18px;margin:4px 0 12px">请从 ilab-x.com 注册</h3>
+      <p style="font-size:14px;line-height:1.8;color:var(--sub)">本平台不开放直接注册。请前往 ilab-x.com 实验空间完成注册，并从实验空间进入本实验。</p>
+      <a class="auth-submit" href="https://ilab-x.com" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">前往 ilab-x.com</a>
+    </div>
   </div>
 </div>
 
@@ -469,16 +474,18 @@
 </body>
 
 <script>
-/* ---------- 登录 / 注册（服务端存储，教师后台可管理；正式版可对接教务统一身份认证） ---------- */
+/* ---------- 登录（注册统一由 ilab-x 实验空间完成；服务端存储，教师后台可管理） ---------- */
 var AUTH_KEY = 'ai_lab_auth';
 function authMode(m){
-  document.getElementById('tab-login').classList.toggle('on', m==='login');
-  document.getElementById('tab-register').classList.toggle('on', m==='register');
-  document.getElementById('authBtn').textContent = m==='login' ? '登 录' : '注册并登录';
   var reg = (m === 'register');
-  document.getElementById('label-name').style.display = reg ? '' : 'none';
-  document.getElementById('auth-name').style.display  = reg ? '' : 'none';
-  document.getElementById('auth-name').required = reg;
+  document.getElementById('tab-login').classList.toggle('on', !reg);
+  document.getElementById('tab-register').classList.toggle('on', reg);
+  document.getElementById('authForm').style.display = reg ? 'none' : '';
+  document.getElementById('registerNotice').style.display = reg ? 'block' : 'none';
+  document.getElementById('authBtn').textContent = '登 录';
+  document.getElementById('label-name').style.display = 'none';
+  document.getElementById('auth-name').style.display  = 'none';
+  document.getElementById('auth-name').required = false;
   document.getElementById('authMsg').textContent = '';
   document.getElementById('authMask').dataset.mode = m;
 }
@@ -503,18 +510,21 @@ function renderUser(){
 function doAuth(ev){
   ev.preventDefault();
   var mode = document.getElementById('authMask').dataset.mode || 'login';
-  var sid  = document.getElementById('auth-user').value.trim();
-  var name = document.getElementById('auth-name').value.trim();
-  var pass = document.getElementById('auth-pass').value;
   var msg  = document.getElementById('authMsg');
-  if(!sid || !pass || (mode === 'register' && !name)){ msg.textContent = '请填写完整信息。'; return false; }
-  fetch('/api/' + (mode === 'register' ? 'register' : 'login'), {
+  if(mode === 'register'){
+    msg.textContent = '本平台不开放直接注册，请从 ilab-x.com 实验空间注册并进入。';
+    return false;
+  }
+  var sid  = document.getElementById('auth-user').value.trim();
+  var pass = document.getElementById('auth-pass').value;
+  if(!sid || !pass){ msg.textContent = '请填写完整信息。'; return false; }
+  fetch('/api/login', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(mode === 'register' ? {sid: sid, name: name, pass: pass} : {sid: sid, pass: pass})
+    body: JSON.stringify({sid: sid, pass: pass})
   }).then(function(r){ return r.json(); }).then(function(res){
     if(!res.ok){ msg.textContent = res.msg || '操作失败，请重试。'; return; }
-    localStorage.setItem(AUTH_KEY, JSON.stringify({sid: sid, name: res.name || name, token: res.token}));
+    localStorage.setItem(AUTH_KEY, JSON.stringify({sid: sid, name: res.name || '', token: res.token}));
     renderUser();
     closeAuth();
     startExperiment();
@@ -527,7 +537,7 @@ function logout(){
 }
 function startExperiment(){
   if(!currentUser()){ openAuth('login');
-    document.getElementById('authMsg').textContent = '开始实验前请先登录，未注册请先注册。';
+    document.getElementById('authMsg').textContent = '开始实验前请先登录；首次使用请从 ilab-x.com 注册并进入实验空间。';
     return;
   }
   location.href = 'lab.html';

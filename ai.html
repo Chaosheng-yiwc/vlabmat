@@ -152,11 +152,12 @@
   <!-- 登录卡 -->
   <div class="login" id="loginCard" style="display:none">
     <h3>🔐 请先登录实验账号</h3>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--sub);margin:-6px 0 12px">本平台不开放直接注册，请从 <a href="https://ilab-x.com" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">ilab-x.com</a> 实验空间注册并进入。</p>
     <input class="in" id="liSid" placeholder="学号 / 工号">
     <input class="in" id="liPw" type="password" placeholder="密码" onkeydown="if(event.key==='Enter')doLogin()">
     <button class="go-btn" id="liBtn" onclick="doLogin()">登 录</button>
     <div class="err" id="liErr"></div>
-    <div class="foot" style="display:block">尚未注册？请到 <a href="index.html" style="color:var(--blue)">项目首页</a> 完成注册。</div>
+    <div class="foot" style="display:block">尚未注册？请前往 <a href="https://ilab-x.com" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">ilab-x.com</a> 注册，并从实验空间进入本实验。</div>
   </div>
 
   <!-- 聊天 -->
@@ -266,16 +267,8 @@ function doLogin(){
   };
   api('/api/login', {sid: sid, pass: pw}, function(res){
     if (!res.ok){
-      /* 云端无此账号：用本地登录态中的姓名自动注册后重登（云端会话仅用于 AI 助教，不影响本地实验登录） */
-      var base = null; try{ base = JSON.parse(localStorage.getItem('ai_lab_auth') || 'null'); }catch(e){}
-      var nm = (base && base.name) || ('学生' + sid.slice(-4));
-      api('/api/register', {sid: sid, name: nm, pass: pw}, function(r2){
-        if (!r2 || !r2.ok){
-          document.getElementById('liErr').textContent = (r2 && r2.msg) || res.msg || '登录失败';
-          btn.disabled = false; return;
-        }
-        afterAuth(r2);
-      });
+      document.getElementById('liErr').textContent = (res.msg || '登录失败') + '；首次使用请从 ilab-x.com 注册并进入实验空间。';
+      btn.disabled = false;
       return;
     }
     afterAuth(res);
